@@ -367,9 +367,29 @@
     save(KEY, mode);
     refresh();
   };
+  // Fenêtre de l'application elle-même : la personne choisit le dossier, Work ne l'impose jamais.
+  const pickFolder = async () => {
+    if (steps.some((s) => s.state === 'running')) {
+      ui.status.textContent = 'Attends la fin de l\'action en cours.';
+      return;
+    }
+    try {
+      await window.__TAURI_INTERNALS__.invoke('desktop_tools_pick_workspace');
+    } catch (e) {
+      ui.status.textContent = 'Choix impossible ici : Paramètres > Ordinateur.';
+      window.chrome.webview.postMessage(`fsplus:report:choix du dossier : ${e?.message ?? e}`);
+    }
+    files = null;
+    await readProject();
+  };
+  const folderItems = () => [
+    { label: 'Changer de dossier…', hint: project?.path ?? 'Aucun dossier choisi', run: pickFolder },
+    ...(project ? [{ label: 'Voir Git', hint: 'État et changements', run: () => showGit() }] : []),
+  ];
   const agentItems = () =>
     Object.entries(AGENTS).map(([id, a]) => ({ id, label: a.label, hint: a.hint, run: () => setMode(id) }));
   const COMMANDS = [
+    { id: 'dossier', hint: 'Changer de dossier de travail', run: () => pickFolder() },
     { id: 'git', hint: 'Voir l\'état et les changements Git', run: () => showGit() },
     { id: 'annuler', hint: 'Annuler la dernière modification', run: undoLast },
     { id: 'actions', hint: 'Ouvrir le panneau des actions', run: () => ((panelOpen = true), refresh()) },
@@ -538,9 +558,9 @@
       () => (project = null),
     ).then(() => {
       if (!ui) return;
-      ui.project.hidden = !project;
-      ui.project.textContent = project?.name ?? '';
-      ui.project.title = project ? `${project.path}\nCliquer pour voir Git` : '';
+      ui.project.hidden = false;
+      ui.project.textContent = `${project?.name ?? 'Choisir un dossier'} ▾`;
+      ui.project.title = project?.path ?? 'Dossier de travail de l\'IA';
     });
 
   const refresh = () => {
@@ -838,7 +858,7 @@
 
     const agent = button('', 'fw-agent', () => (menu ? closeMenu() : openMenu(agentItems(), 'agent')));
     agent.title = 'Choisir l\'agent';
-    const folder = button('', 'fw-project', () => showGit());
+    const folder = button('', 'fw-project', () => (menu ? closeMenu() : openMenu(folderItems(), 'folder')));
     folder.hidden = true;
     const status = el('div', 'fw-status');
     status.setAttribute('role', 'status');
@@ -887,7 +907,7 @@
       if (mode !== 'off' && composer?.contains(e.target)) suggest();
     });
     document.addEventListener('mousedown', (e) => {
-      if (menu && !menu.node.contains(e.target) && e.target !== agent) closeMenu();
+      if (menu && !menu.node.contains(e.target) && ![agent, folder].includes(e.target)) closeMenu();
     });
     window.addEventListener('keydown', keys, true);
     steps.forEach(show);
