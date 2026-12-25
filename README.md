@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/download/v0.3.0-alpha.1/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
+  <b><a href="../../releases/download/v0.3.0-alpha.3/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -20,6 +20,7 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 | | |
 |---|---|
 | 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Trois styles (Regular, Frosted, Dome) et 11 réglages. |
+| 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Désactivé par défaut. |
 | 🔗 **Styles à partager** | Ton réglage tient dans un code : envoie-le, l'autre le colle. |
 | 📌 **Premier plan** | Une épingle garde l'application au-dessus des autres fenêtres. |
 | 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. |
@@ -27,12 +28,34 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 ## Installer
 
 1. Installe d'abord **FranceStudent IA**.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.1/FS-Plus-Setup.exe) et lance-le.
+2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.3/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
 
 **Désinstaller ou réinstaller :** relance `FS-Plus-Setup.exe`.
+
+## Laisser l'IA contrôler le PC
+
+FS Plus suffit, il n'y a rien d'autre à installer.
+
+1. Dans **Paramètres > Ordinateur**, active les outils, choisis un dossier de travail et ne désactive
+   pas les commandes.
+2. Dans **Paramètres > Apparence > Contrôle du PC**, allume l'interrupteur et accepte.
+3. Ouvre une nouvelle conversation avec un modèle **Claude ou GPT**, puis demande par exemple
+   « Ouvre Paint et dessine une maison ».
+
+Un anneau bleu suit la souris pendant que l'IA travaille. **Échap deux fois de suite arrête tout.**
+
+> [!CAUTION]
+> L'IA agit sans demander d'accord à chaque étape, même si l'application demande d'habitude de
+> valider les commandes. Elle peut se tromper ou se laisser influencer par un texte affiché à l'écran.
+> Reste devant ton PC et ferme ce qui est privé : elle voit tout l'écran.
+
+- Les captures sont envoyées à France Student et au fournisseur du modèle. Elles sont enregistrées dans
+  tes fichiers France Student, avec un effacement prévu après un jour.
+- Chaque commande compte comme un message dans ta limite du jour, et une réponse en contient 25 au plus.
+- FS Plus refuse d'écrire ou de cliquer dans les terminaux, la fenêtre Exécuter et l'éditeur du registre.
 
 ## Questions fréquentes
 
@@ -53,15 +76,18 @@ Tu peux aussi lire le code et [compiler l'addon toi-même](CONTRIBUTING.md).
 <details>
 <summary><b>FS Plus voit-il mes conversations ?</b></summary><br>
 
-L'addon s'exécute dans la page de l'application, mais il ne lit, n'enregistre et n'envoie ni tes
-conversations ni tes identifiants. Le code est public pour que chacun puisse le vérifier.
+L'addon s'exécute dans la page de l'application, mais il n'enregistre pas tes conversations et ne les
+envoie nulle part ailleurs. Quand le contrôle du PC est allumé, il ajoute une courte consigne à ton
+premier message, joint les captures à la conversation et utilise pour cela la session de l'application,
+seulement avec France Student. Le code est public pour que chacun puisse le vérifier.
 </details>
 
 <details>
 <summary><b>Que fait-il sur Internet ?</b></summary><br>
 
-Une seule chose : chercher si une nouvelle version existe, sur GitHub. Cette recherche se coupe dans
-**Paramètres > Apparence > FS Plus**.
+Il cherche si une nouvelle version existe, sur GitHub. Cette recherche se coupe dans
+**Paramètres > Apparence > FS Plus**. Si le contrôle du PC est allumé, il envoie aussi les captures
+demandées par l'IA à France Student.
 </details>
 
 <details>

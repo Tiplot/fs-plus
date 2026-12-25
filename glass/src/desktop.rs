@@ -76,6 +76,16 @@ pub fn update(command: &str) {
     let _ = post("update", command);
 }
 
+/// État du contrôle du PC : `off`, `asking`, `ready` ou `stopped`.
+pub fn on_control(handler: impl Fn(&str) + 'static) {
+    on("control", handler);
+}
+
+/// `status`, `on` ou `off`.
+pub fn control(command: &str) {
+    let _ = post("control", command);
+}
+
 /// Position des plaques, pour le rendu en direct.
 pub fn layout(layout: &str) {
     let _ = post("layout", layout);

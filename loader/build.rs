@@ -8,10 +8,12 @@ fn main() {
     println!("cargo:rerun-if-changed={}", glue.display());
     println!("cargo:rerun-if-changed={}", module.display());
     println!("cargo:rerun-if-changed=src/page.js");
+    println!("cargo:rerun-if-changed=src/pc.js");
     let read = |path: &Path| {
         fs::read_to_string(path).expect("lancer build.ps1, qui compile d'abord glass/")
     };
     let page = read(Path::new("src/page.js"))
+        .replace("/*PC*/", &read(Path::new("src/pc.js")))
         .replace("/*MODULE*/", &read(&module))
         .replace("/*GLUE*/", &read(&glue));
     fs::write(

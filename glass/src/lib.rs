@@ -4,6 +4,7 @@
 
 mod addon;
 mod chrome;
+mod control;
 mod desktop;
 mod plate;
 mod settings;
@@ -530,6 +531,7 @@ impl Glass {
         let look = self.look.get();
         settings::mount(&self.doc, &look)?;
         addon::mount(&self.doc)?;
+        control::mount(&self.doc)?;
         if !look.on {
             return self.undress();
         }
@@ -640,6 +642,7 @@ pub fn start() -> Result<(), JsValue> {
     glass.dress()?;
     settings::start(glass.clone())?;
     addon::start(&glass.doc)?;
+    control::start(&glass.doc)?;
 
     let g = glass.clone();
     let frame = Closure::<dyn FnMut()>::new(move || {

@@ -75,7 +75,7 @@ html[data-inactive] #lg-controls button:not(:hover) { color: color-mix(in srgb, 
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
 /* Reglages du verre, dans Apparence */
-#lg-settings .lg-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.lg-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .lg-switch {
   position: relative;
   flex: none;

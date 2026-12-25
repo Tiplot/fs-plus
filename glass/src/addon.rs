@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use wasm_bindgen::{prelude::*, JsCast};
 use web_sys::{Document, Element, Event};
 
-const ID: &str = "fs-plus";
+pub const ID: &str = "fs-plus";
 const CARD: &str = "fs-card";
 
 #[derive(Clone, Default)]

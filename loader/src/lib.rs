@@ -5,6 +5,7 @@
 //! branche l'addon sur la page. L'application n'est jamais modifiée. En cas
 //! d'erreur, elle continue de fonctionner sans l'addon.
 
+mod control;
 mod guard;
 mod hook;
 mod live;

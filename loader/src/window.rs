@@ -30,17 +30,44 @@ fn live_message() -> u32 {
     *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("FsPlusLiveReady")) })
 }
 
+fn control_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("FsPlusControl")) })
+}
+
+fn pc_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("FsPlusPc")) })
+}
+
 fn update_message() -> u32 {
     static ID: OnceLock<u32> = OnceLock::new();
     *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("FsPlusUpdate")) })
 }
 
-/// Prévient la page, depuis n'importe quel fil.
-pub fn update_changed() {
-    let window = HWND(WINDOW.load(Relaxed) as *mut _);
-    if !window.is_invalid() {
-        let _ = unsafe { PostMessageW(Some(window), update_message(), WPARAM(0), LPARAM(0)) };
+/// Fenêtre de l'application, vide avant son ouverture.
+pub fn handle() -> HWND {
+    HWND(WINDOW.load(Relaxed) as *mut _)
+}
+
+fn tell(message: u32) {
+    if !handle().is_invalid() {
+        let _ = unsafe { PostMessageW(Some(handle()), message, WPARAM(0), LPARAM(0)) };
     }
+}
+
+/// Préviennent la page, depuis n'importe quel fil.
+pub fn update_changed() {
+    tell(update_message());
+}
+
+pub fn control_changed() {
+    tell(control_message());
+}
+
+/// Une commande de l'IA est terminée.
+pub fn pc_answered() {
+    tell(pc_message());
 }
 
 /// Appelé sur le fil de la fenêtre, avant que l'application n'ouvre sa page.
@@ -100,6 +127,7 @@ unsafe fn receive(window: HWND, name: &str, value: &str) {
     match name {
         "ready" => {
             crate::guard::ready();
+            crate::control::begin();
             crate::log::line("page prête");
         }
         "action" => action(window, value),
@@ -124,6 +152,12 @@ unsafe fn receive(window: HWND, name: &str, value: &str) {
             "auto" => crate::update::set_auto(true),
             "manual" => crate::update::set_auto(false),
             _ => update_changed(),
+        },
+        "pc" => crate::control::run(value),
+        "control" => match value {
+            "on" => crate::control::ask(window),
+            "off" => crate::control::stop("off"),
+            _ => control_changed(),
         },
         "report" => crate::log::line(&value.chars().take(400).collect::<String>()),
         _ => {}
@@ -199,6 +233,16 @@ unsafe extern "system" fn proc(
         WM_WINDOWPOSCHANGED => {
             crate::live::wake();
             DefSubclassProc(hwnd, message, wparam, lparam)
+        }
+        _ if message == pc_message() => {
+            for answer in crate::control::answers() {
+                send("pc", &answer);
+            }
+            LRESULT(0)
+        }
+        _ if message == control_message() => {
+            send("control", crate::control::status());
+            LRESULT(0)
         }
         _ if message == update_message() => {
             send("update", &crate::update::describe());

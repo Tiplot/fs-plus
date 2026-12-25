@@ -9,6 +9,12 @@
 | `setup/` | Installateur. |
 | `tools/` | Conversion, contrôle de la conversion et signature. |
 
+### Contrôle du PC
+
+L'IA lance `fsplus …` avec `run_command`, un outil de l'application. `loader/src/pc.js` reconnaît cette
+commande et la transmet à `loader/src/control/`, qui agit puis capture l'écran. La page envoie la capture
+dans les fichiers du compte et la joint au résultat. Aucun port n'est ouvert.
+
 Journal technique : `%LOCALAPPDATA%\FS Plus\fs-plus.log`.
 
 Pour ouvrir l'application une fois sans l'addon, définir la variable d'environnement `FS_PLUS_OFF=1`.
@@ -37,6 +43,7 @@ L'installateur est créé dans `dist\`.
 L'addon lit l'annonce à l'adresse de `loader/update-url.txt`, puis télécharge le fichier joint à la
 version GitHub. Pour un dérivé, y mettre son propre dépôt. Sans GitHub, placer `msimg32.dll` à côté
 de l'annonce et indiquer la page des changements avec `.\release.ps1 -Page https://…`.
+
 ## Signature des mises à jour
 
 Chaque version est signée (Ed25519). L'addon refuse un fichier non signé, modifié ou plus ancien.
