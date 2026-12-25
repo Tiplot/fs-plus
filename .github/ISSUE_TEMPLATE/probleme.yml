@@ -1,0 +1,27 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas avec FS Plus
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Ce ticket est public. Retire tes informations personnelles des textes et des captures d'écran.
+  - type: textarea
+    id: what
+    attributes:
+      label: Que se passe-t-il ?
+      placeholder: Ce que tu as fait, ce qui s'est passé, ce que tu attendais.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      placeholder: FS Plus 0.2.0, FranceStudent IA 0.3.2, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Journal (facultatif)
+      description: Contenu de %LOCALAPPDATA%\FS Plus\fs-plus.log, à relire avant de l'envoyer.
+      render: text

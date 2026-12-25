@@ -1,0 +1,11 @@
+name: Proposer une idée
+description: Une fonction que tu aimerais avoir
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Ton idée
+      placeholder: Ce que tu voudrais faire, et à quoi ça te servirait.
+    validations:
+      required: true

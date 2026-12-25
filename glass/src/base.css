@@ -1,0 +1,196 @@
+/* Toujours actif : boutons de fenetre, deplacement, defilement et section de reglages. */
+body { font-family: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
+}
+html:not([data-lg-on]) :is(.lg-plate, #lg-photo) { display: none; }
+
+/* Boutons de fenetre Windows */
+#lg-controls {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 2147483001;
+  display: flex;
+  pointer-events: auto;
+}
+#lg-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  cursor: default;
+  color: var(--foreground);
+  background: transparent;
+  font: 10px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  transition: background-color .12s, color .12s;
+}
+#lg-controls [data-action=pin]::before { content: "\e718"; }
+#lg-controls [data-action=pin][aria-pressed=true] { color: #3b8cff; }
+#lg-controls [data-action=pin][aria-pressed=true]::before { content: "\e77a"; }
+#lg-controls [data-action=minimize]::before { content: "\e921"; }
+#lg-controls [data-action=zoom]::before { content: "\e922"; }
+html[data-maximized] #lg-controls [data-action=zoom]::before { content: "\e923"; }
+#lg-controls [data-action=close]::before { content: "\e8bb"; }
+#lg-controls [data-action=close] { border-top-right-radius: 8px; }
+html[data-maximized] #lg-controls [data-action=close], html[data-maximized] body::after { border-radius: 0; }
+#lg-controls button:hover { background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+#lg-controls button:active { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+#lg-controls [data-action=close]:hover { background: #c42b1c; color: #fff; }
+#lg-controls [data-action=close]:active { background: #b3271a; color: #fff; }
+#lg-controls button:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
+html[data-inactive] #lg-controls button:not(:hover) { color: color-mix(in srgb, var(--foreground) 45%, transparent); }
+
+/* Le bouton de l'en-tete rejoint la ligne des boutons de fenetre. */
+.app-shell { padding-top: 32px; }
+.app-shell:has(header.sticky) { padding-top: 0; }
+.app-shell header.sticky { min-height: 40px; padding: 4px 192px 4px 8px; }
+.app-shell header.sticky button.border {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none;
+}
+.app-shell header.sticky button.border:hover {
+  background-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+}
+
+/* Barres de defilement fines : les proprietes standard les desactivent. */
+* { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--foreground) 24%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--foreground) 42%, transparent); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* Reglages du verre, dans Apparence */
+#lg-settings .lg-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.lg-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+  cursor: pointer;
+  transition: background-color .18s;
+}
+.lg-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  transition: transform .18s;
+}
+.lg-switch[aria-checked=true] { background: #006cff; }
+.lg-switch[aria-checked=true]::after { transform: translateX(18px); }
+#lg-options { margin-top: 16px; }
+#lg-options[hidden] { display: none; }
+.lg-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lg-kind { display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-size: 14px; }
+.lg-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.lg-kind b { margin-top: 8px; font-weight: 600; }
+.lg-kind small { font-size: 12px; color: var(--muted-foreground); }
+.lg-scene {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .55) 0 5px, transparent 5px 20px),
+    linear-gradient(125deg, #ff7a59, #d64fc1 42%, #3c6df0 72%, #25c2c9);
+}
+.lg-kind:hover .lg-scene { filter: brightness(1.06); }
+.lg-kind:has(:checked) .lg-scene { outline: 2px solid #3b8cff; outline-offset: 2px; }
+#lg-settings :focus-visible, .lg-kind:has(:focus-visible) .lg-scene { outline: 2px solid var(--ring); outline-offset: 3px; }
+[data-lg-sample] {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 60px;
+  border-radius: 24px;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+}
+.lg-large { height: 132px; margin-block: 14px 18px; }
+.lg-large [data-lg-sample] { width: 60%; height: 92px; border-radius: 34px; }
+.lg-more { margin-top: 18px; }
+.lg-more summary { width: fit-content; cursor: pointer; font-size: 14px; font-weight: 500; }
+.lg-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 28px; }
+.lg-slider { display: grid; gap: 6px; font-size: 13px; }
+.lg-slider span { display: flex; justify-content: space-between; gap: 12px; }
+.lg-slider output { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.lg-slider input { width: 100%; accent-color: #006cff; cursor: pointer; }
+.lg-button {
+  margin-top: 18px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  cursor: pointer;
+}
+.lg-button:hover { background: color-mix(in srgb, var(--foreground) 16%, transparent); }
+.lg-button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 560px) { .lg-kinds { grid-template-columns: 1fr; } }
+
+/* Bord superieur : redimensionnement, la barre de titre etant retiree. */
+#lg-top { position: fixed; inset: 0 192px auto 0; height: 5px; z-index: 2147483002; cursor: ns-resize; }
+html[data-maximized] #lg-top { display: none; }
+
+/* Partage des reglages, et section FS Plus */
+.lg-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.lg-share .lg-button { margin-top: 0; }
+#lg-code {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.fs-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 14px; }
+.fs-line .lg-button { margin-top: 0; }
+#fs-card {
+  /* Une fenêtre modale de l'app coupe les clics sur toute la page. */
+  pointer-events: auto;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483000;
+  width: min(380px, calc(100vw - 48px));
+  padding: 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--popover) 94%, transparent);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+#fs-card b { font-weight: 600; }
+#fs-card p { margin: 4px 0 0; }
+#fs-offer:not(:empty) { margin-top: 4px; font-size: 14px; }
+.fs-link { margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fs-hash { margin-top: 10px; font-size: 13px; }
+.fs-hash summary { width: fit-content; cursor: pointer; color: var(--muted-foreground); }
+.fs-hash code { display: block; margin-top: 6px; font-size: 12px; overflow-wrap: anywhere; user-select: all; }
+.fs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.fs-actions .lg-button { margin-top: 0; }
+.fs-actions .fs-main { background: #006cff; color: #fff; }
+.fs-actions .fs-main:hover { background: #005ce0; }

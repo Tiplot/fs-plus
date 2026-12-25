@@ -1,0 +1,19 @@
+[package]
+name = "fs-plus-setup"
+version = "0.2.0"
+description = "Installe ou retire FS Plus"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+winreg = "0.55"
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+lto = true
+strip = true
+
+[workspace]

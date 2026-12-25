@@ -1,0 +1,22 @@
+[package]
+name = "glass"
+version = "0.1.0"
+edition = "2021"
+
+# Projet autonome.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = "=0.2.100"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+  "Window", "Document", "Element", "HtmlElement", "HtmlHeadElement", "Node", "NodeList",
+  "DomRect", "HtmlCollection", "Event", "MouseEvent", "Screen", "UiEvent", "EventTarget", "CssStyleDeclaration", "HtmlCanvasElement", "CanvasRenderingContext2d",
+  "ImageData", "HtmlImageElement", "HtmlInputElement", "HtmlStyleElement", "Storage", "Navigator", "Clipboard", "WebGlRenderingContext", "WebGlProgram", "WebGlShader",
+  "WebGlBuffer", "WebGlTexture", "WebGlFramebuffer", "WebGlUniformLocation", "MutationObserver", "MutationObserverInit", "ResizeObserver",
+] }
+
+
