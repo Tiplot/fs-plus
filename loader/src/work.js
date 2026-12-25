@@ -27,6 +27,8 @@
   let stopped = false;
   let toolsMissing = false;
   let ui = null;
+  let last = 'build'; // choix repris en revenant sur Work
+  let panelOpen = null; // null : le panneau s'ouvre à la première action
 
   try {
     const saved = localStorage.getItem(KEY);
@@ -34,6 +36,7 @@
   } catch {
     // Stockage indisponible : le mode repart sur Chat.
   }
+  if (mode !== 'off') last = mode;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -129,12 +132,71 @@
     }
   };
 
+  // Zone de saisie de l'application, repérée comme dans glass/src/lib.rs : premier parent arrondi.
+  const findComposer = () => {
+    const fields = [...document.querySelectorAll('textarea,[contenteditable=true]')].filter(
+      (f) => !f.closest('[role=dialog]'),
+    );
+    const field = fields.find((f) => f.closest('.app-composer-bar')) ?? fields[0];
+    let box = field?.parentElement;
+    for (let i = 0; box && i < 6; i++, box = box.parentElement) {
+      if (parseFloat(getComputedStyle(box).borderTopLeftRadius) >= 16) return box;
+    }
+    return null;
+  };
+
+  // La barre Plan / Build suit la zone de saisie, sans modifier les éléments gérés par l'application.
+  let following = false;
+  let composer = null;
+  let place = '';
+  const track = () => {
+    if (mode === 'off') {
+      following = false;
+      composer?.removeAttribute('data-fs-composer');
+      composer = null;
+      ui.dock.hidden = true;
+      return;
+    }
+    if (!composer?.isConnected) {
+      composer = findComposer();
+      composer?.setAttribute('data-fs-composer', '');
+    }
+    const r = composer?.getBoundingClientRect();
+    ui.dock.hidden = !r?.width;
+    if (r?.width) {
+      const now = `left:${r.left + 10}px;top:${r.bottom - 38}px;width:${r.width - 20}px`;
+      if (now !== place) {
+        place = now;
+        ui.dock.style.left = `${r.left + 10}px`;
+        ui.dock.style.top = `${r.bottom - 38}px`;
+ ui.dock.style.width = `${r.width - 20}px`;
+      }
+    }
+    requestAnimationFrame(track);
+  };
+  const follow = () => {
+    if (following || mode === 'off') return;
+    following = true;
+    requestAnimationFrame(track);
+  };
+
   const refresh = () => {
     if (!ui) return;
-    document.documentElement.toggleAttribute('data-fs-work', mode !== 'off');
-    for (const button of ui.modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    ui.panel.hidden = mode === 'off';
+    const work = mode !== 'off';
+    const open = work && (panelOpen ?? steps.length > 0);
+    document.documentElement.toggleAttribute('data-fs-work', work);
+    document.documentElement.toggleAttribute('data-fs-panel', open);
+    for (const button of ui.modes) {
+      const { mode: value } = button.dataset;
+      button.setAttribute('aria-pressed', String(value === mode || (value === 'work' && work)));
+    }
+    ui.panel.hidden = !open;
+    ui.side.hidden = !work;
+    ui.actions.textContent = `Actions ${steps.length}`;
+    ui.actions.setAttribute('aria-expanded', String(open));
+    ui.stop.hidden = !stopped && !steps.length;
     ui.stop.textContent = stopped ? 'Reprendre' : 'Stop';
+    follow();
     const files = new Set(
       steps
         .filter((s) => s.state === 'done' && ['edit_file', 'write_file'].includes(s.name))
@@ -261,8 +323,44 @@
     #fw-modes { position: fixed; top: 5px; left: 50%; transform: translateX(-50%); z-index: 2147483001;
       display: flex; gap: 2px; padding: 2px; border-radius: 10px; pointer-events: auto; font-size: 12px;
       color: var(--foreground); background: color-mix(in srgb, var(--foreground) 9%, transparent); }
-    #fw-modes button { padding: 3px 11px; border-radius: 8px; cursor: pointer; }
-    #fw-modes button[aria-pressed=true] { background: #006cff; color: #fff; }
+    #fw-modes button { padding: 3px 14px; border-radius: 8px; cursor: pointer; color: var(--muted-foreground); }
+    #fw-modes button[aria-pressed=true] { background: color-mix(in srgb, var(--foreground) 15%, transparent);
+      color: var(--foreground); font-weight: 600; }
+    #fw-modes #fw-side { padding: 3px 9px; }
+    #fw-modes [hidden], #fw-dock[hidden], #fw-dock [hidden] { display: none; }
+
+    /* Ligne du bas de la zone de saisie */
+    #fw-dock { position: fixed; z-index: 30; display: flex; align-items: center; gap: 4px; height: 30px;
+      font-size: 12px; color: var(--muted-foreground); pointer-events: none; }
+    #fw-dock button { flex: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; pointer-events: auto; }
+    #fw-dock button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+    #fw-dock button[aria-pressed=true] { color: var(--foreground); font-weight: 600;
+      background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+    #fw-dock .fw-stop { background: #c42b1c; color: #fff; }
+    #fw-dock .fw-status { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-align: right;
+      text-overflow: ellipsis; white-space: nowrap; }
+    #fw-modes button:focus-visible, #fw-dock button:focus-visible { outline: 2px solid var(--ring); }
+
+    /* Page Work : fond uni et zone de saisie sobre. Un rayon de 16 px garde le repérage du verre. */
+    html[data-fs-work][data-fs-work][data-fs-work] main {
+      margin: 0 6px 6px !important; border-radius: 10px !important; box-shadow: none !important;
+      background: color-mix(in srgb, var(--background) 94%, var(--foreground)) !important; }
+    html[data-fs-work] [data-fs-composer][data-fs-composer][data-fs-composer][data-fs-composer] {
+      padding-bottom: 42px !important; border-radius: 16px !important; box-shadow: none !important;
+      border-color: color-mix(in srgb, var(--foreground) 12%, transparent) !important;
+      background: color-mix(in srgb, var(--background) 88%, var(--foreground)) !important; }
+
+    /* Accueil : grand titre, sans les suggestions */
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl { font-size: 0; text-align: center; }
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl > * { display: none; }
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl::before { content: "work"; display: block;
+      font: 800 92px/1.1 Consolas, monospace; letter-spacing: -2px;
+      color: color-mix(in srgb, var(--foreground) 13%, transparent); }
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > nav { display: none; }
+
+    /* Barre latérale rangée hors de l'écran : le verre continue de mesurer sa taille. */
+    html[data-fs-work]:not([data-fs-side]) [data-side] > .fixed { left: -100vw !important; visibility: hidden; }
+    html[data-fs-work]:not([data-fs-side]) [data-side] > :not(.fixed) { width: 0 !important; }
     #fw-panel { position: fixed; top: 44px; right: 12px; bottom: 12px; width: 350px; z-index: 40;
       display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; font-size: 13px;
       color: var(--foreground); background: color-mix(in srgb, var(--popover) 95%, transparent);
@@ -271,8 +369,6 @@
     .fw-head { display: flex; align-items: center; gap: 8px; }
     .fw-head b { flex: 1; font-size: 15px; font-weight: 600; }
     .fw-head .lg-button { margin: 0; padding: 5px 10px; }
-    .fw-head .fw-stop { background: #c42b1c; color: #fff; }
-    .fw-status { color: var(--muted-foreground); }
     .fw-list { flex: 1; min-height: 0; overflow: auto; }
     .fw-step { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent); }
     .fw-step summary { display: flex; gap: 7px; cursor: pointer; list-style: none; }
@@ -287,7 +383,7 @@
       background: color-mix(in srgb, var(--foreground) 6%, transparent); }
     .fw-add { background: rgba(42, 163, 90, .2); }
     .fw-del { background: rgba(224, 72, 58, .2); }
-    @media (min-width: 1000px) { html[data-fs-work] .app-shell { padding-right: 372px; } }
+    @media (min-width: 1000px) { html[data-fs-panel] .app-shell { padding-right: 372px; } }
     @media (max-width: 999px) { #fw-panel { top: auto; height: 34vh; bottom: 150px; } }`;
 
   const mount = () => {
@@ -299,14 +395,20 @@
     bar.id = 'fw-modes';
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Mode Work');
-    const modes = Object.entries(MODES).map(([value, label]) => {
+    const modes = Object.entries({ off: 'Chat', work: 'Work', plan: 'Plan', build: 'Build' }).map(([value, label]) => {
       const button = el('button', '', label);
       button.type = 'button';
       button.dataset.mode = value;
-      button.title = { off: 'Chat classique', plan: 'Work en lecture seule', build: 'Work avec modifications' }[value];
+      button.title = {
+        off: 'Chat classique',
+        work: 'Travailler sur un projet',
+        plan: 'Lecture seule',
+ build: 'Avec modifications',
+      }[value];
       button.addEventListener('click', (e) => {
         if (!e.isTrusted) return; // un script de la page ne peut pas quitter Plan par un faux clic
-        mode = value;
+        mode = value === 'work' ? last : value;
+        if (mode !== 'off') last = mode;
  toolsMissing = false;
         try {
    localStorage.setItem(KEY, mode);
@@ -317,15 +419,33 @@
       });
       return button;
     });
-    bar.append(...modes);
+    const side = el('button', '', '☰');
+    side.id = 'fw-side';
+    side.type = 'button';
+    side.title = 'Afficher ou masquer la barre latérale';
+    side.setAttribute('aria-label', side.title);
+    side.addEventListener('click', () => {
+      side.setAttribute('aria-pressed', String(document.documentElement.toggleAttribute('data-fs-side')));
+    });
+    bar.append(side, modes[0], modes[1]);
 
     const panel = el('aside');
     panel.id = 'fw-panel';
     panel.setAttribute('aria-label', 'Suivi du mode Work');
     const head = el('div', 'fw-head');
     const clear = el('button', 'lg-button', 'Effacer');
-    const stop = el('button', 'lg-button fw-stop', 'Stop');
-    clear.type = stop.type = 'button';
+    const close = el('button', 'lg-button', 'Fermer');
+    const actions = el('button', '', 'Actions 0');
+    const stop = el('button', 'fw-stop', 'Stop');
+    clear.type = close.type = actions.type = stop.type = 'button';
+    close.addEventListener('click', () => {
+      panelOpen = false;
+      refresh();
+    });
+    actions.addEventListener('click', () => {
+      panelOpen = panel.hidden;
+      refresh();
+    });
     const status = el('div', 'fw-status');
     status.setAttribute('role', 'status');
     const list = el('div', 'fw-list');
@@ -339,10 +459,14 @@
       stopped = !stopped;
       refresh();
     });
-    head.append(el('b', '', 'Work'), clear, stop);
-    panel.append(head, status, list);
-    document.body.append(bar, panel);
-    ui = { modes, panel, stop, status, list };
+    head.append(el('b', '', 'Actions'), clear, close);
+    panel.append(head, list);
+    const dock = el('div');
+    dock.id = 'fw-dock';
+    dock.hidden = true;
+    dock.append(modes[2], modes[3], status, actions, stop);
+    document.body.append(bar, dock, panel);
+    ui = { modes, side, dock, actions, panel, stop, status, list };
     steps.forEach(show);
     refresh();
   };
