@@ -350,13 +350,9 @@
       border-color: color-mix(in srgb, var(--foreground) 12%, transparent) !important;
       background: color-mix(in srgb, var(--background) 88%, var(--foreground)) !important; }
 
-    /* Accueil : grand titre, sans les suggestions */
-    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl { font-size: 0; text-align: center; }
-    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl > * { display: none; }
-    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl::before { content: "work"; display: block;
-      font: 800 92px/1.1 Consolas, monospace; letter-spacing: -2px;
-      color: color-mix(in srgb, var(--foreground) 13%, transparent); }
-    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > nav { display: none; }
+    /* Accueil de l'application (logo, bonjour, liens), centré */
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > .text-xl { text-align: center; }
+    html[data-fs-work] .app-shell .max-w-3xl:has(> nav) > nav { justify-content: center; }
 
     /* Barre latérale rangée hors de l'écran : le verre continue de mesurer sa taille. */
     html[data-fs-work]:not([data-fs-side]) [data-side] > .fixed { left: -100vw !important; visibility: hidden; }
