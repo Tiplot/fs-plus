@@ -154,6 +154,7 @@ unsafe fn receive(window: HWND, name: &str, value: &str) {
             _ => update_changed(),
         },
         "pc" => crate::control::run(value),
+        "work" => crate::work::run(value),
         "control" => match value {
             "on" => crate::control::ask(window),
             "off" => crate::control::stop("off"),
@@ -235,6 +236,9 @@ unsafe extern "system" fn proc(
             DefSubclassProc(hwnd, message, wparam, lparam)
         }
         _ if message == pc_message() => {
+            for answer in crate::work::answers() {
+                send("work", &answer);
+            }
             for answer in crate::control::answers() {
                 send("pc", &answer);
             }

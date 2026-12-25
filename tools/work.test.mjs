@@ -49,6 +49,34 @@ test('Plan refuse écriture, commandes, outils inconnus et appels illisibles', a
   assert.equal(sent.length, 0);
 });
 
+test('chaque agent a ses droits', async () => {
+  const rights = { codeur: ['edit_file'], testeur: ['run_command'], reviewer: [] };
+  for (const [agent, can] of Object.entries(rights)) {
+    const { post } = load(agent);
+    for (const name of ['edit_file', 'run_command', 'autre']) {
+      const { isError } = await (await post(IPC, { name, arguments: { command: 'dir' } })).json();
+      assert.equal(isError, !can.includes(name), `${agent} ${name}`);
+    }
+  }
+});
+
+test('Équipe : les droits suivent le rôle, remis à zéro à chaque message', async () => {
+  const { sent, post } = load('equipe');
+  const call = async (name, command) =>
+    (await (await post(IPC, { name, arguments: { command } })).json()).isError;
+  assert.equal(await call('edit_file'), true);
+  assert.equal(await call('run_command', 'fswork role codeur'), false);
+  assert.equal(await call('edit_file'), false);
+  assert.equal(await call('run_command', 'dir'), true);
+  assert.equal(await call('run_command', 'fswork role testeur'), false);
+  assert.equal(await call('run_command', 'dir'), false);
+  assert.equal(await call('run_command', 'fswork role build'), true);
+  assert.equal(await call('run_command', 'fswork role codeur && dir'), true);
+  assert.equal(sent.length, 2); // les changements de rôle ne sont jamais lancés sur le PC
+  await post(CHAT + ID, { content: 'Suite', clientTools: ['read_file'] });
+  assert.equal(await call('run_command', 'dir'), true);
+});
+
 test('Build transmet la demande sans la changer', async () => {
   const { sent, post } = load('build');
   const call = { name: 'edit_file', arguments: { path: 'a', old_text: 'x', new_text: 'y' } };

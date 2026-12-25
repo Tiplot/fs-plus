@@ -21,6 +21,7 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 |---|---|
 | 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Trois styles (Regular, Frosted, Dome) et 11 réglages. |
 | 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Désactivé par défaut. |
+| 🛠️ **Work** | Une page pour travailler sur un projet : agents (Plan, Build, Équipe, Codeur, Reviewer, Testeur), suivi des actions, annulation, Git, commandes `/` et fichiers `@`. |
 | 🔗 **Styles à partager** | Ton réglage tient dans un code : envoie-le, l'autre le colle. |
 | 📌 **Premier plan** | Une épingle garde l'application au-dessus des autres fenêtres. |
 | 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. |

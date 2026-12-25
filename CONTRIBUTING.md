@@ -15,6 +15,13 @@ L'IA lance `fsplus …` avec `run_command`, un outil de l'application. `loader/s
 commande et la transmet à `loader/src/control/`, qui agit puis capture l'écran. La page envoie la capture
 dans les fichiers du compte et la joint au résultat. Aucun port n'est ouvert.
 
+### Mode Work
+
+`loader/src/work.js` observe les outils de l'application, applique les droits de l'agent choisi et affiche
+les actions. En Équipe, l'IA change de rôle avec `fswork role …`, traité dans la page et jamais lancé sur le
+PC. `loader/src/work.rs` lit le dossier de travail, garde les anciennes versions et lit l'état Git.
+Tests : `node --test tools/work.test.mjs`, puis `cargo test --manifest-path loader/Cargo.toml work`.
+
 Journal technique : `%LOCALAPPDATA%\FS Plus\fs-plus.log`.
 
 Pour ouvrir l'application une fois sans l'addon, définir la variable d'environnement `FS_PLUS_OFF=1`.

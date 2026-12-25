@@ -13,6 +13,7 @@ mod log;
 mod proxy;
 mod update;
 mod window;
+mod work;
 
 use windows::core::BOOL;
 use windows::Win32::Foundation::HMODULE;
