@@ -25,14 +25,18 @@ L'installateur est créé dans `dist\`.
 
 ## Publier une version
 
-1. Vérifier l'adresse dans `loader/update-url.txt`. Avec GitHub :
-   `https://github.com/COMPTE/fs-plus/releases/latest/download`
-2. Augmenter la version dans `loader/Cargo.toml` et `setup/Cargo.toml`.
-3. Lancer `.\release.ps1`, puis mettre en ligne les trois fichiers de `dist\`.
+1. Augmenter la version dans `loader/Cargo.toml` et `setup/Cargo.toml`. Pour une alpha :
+   `0.3.0-alpha.2`, puis `0.3.0-alpha.3`. La version finale est `0.3.0`.
+2. Lancer `.\release.ps1`, qui signe la version, écrit l'annonce `updates/fs-plus.txt` et met à
+   jour le bouton de téléchargement du README.
+3. Créer la version GitHub, avec le tag `v` suivi du numéro et la case *pre-release* pour une
+   alpha. Y joindre `FS-Plus-Setup.exe` et `msimg32.dll`, qui sont dans `dist\`.
+4. En dernier, envoyer `updates/fs-plus.txt` et `README.md` sur `main` : l'addon propose alors la
+   version à tout le monde.
 
-Le tag GitHub doit être `v` suivi de la version, car l'addon y renvoie pour montrer les changements.
-Sans GitHub, indiquer la page avec `.\release.ps1 -Page https://…`.
-
+L'addon lit l'annonce à l'adresse de `loader/update-url.txt`, puis télécharge le fichier joint à la
+version GitHub. Pour un dérivé, y mettre son propre dépôt. Sans GitHub, placer `msimg32.dll` à côté
+de l'annonce et indiquer la page des changements avec `.\release.ps1 -Page https://…`.
 ## Signature des mises à jour
 
 Chaque version est signée (Ed25519). L'addon refuse un fichier non signé, modifié ou plus ancien.

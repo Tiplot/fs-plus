@@ -14,5 +14,9 @@ fn main() {
     let page = read(Path::new("src/page.js"))
         .replace("/*MODULE*/", &read(&module))
         .replace("/*GLUE*/", &read(&glue));
-    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("page.js"), page).unwrap();
+    fs::write(
+        Path::new(&env::var("OUT_DIR").unwrap()).join("page.js"),
+        page,
+    )
+    .unwrap();
 }

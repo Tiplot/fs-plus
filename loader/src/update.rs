@@ -16,7 +16,7 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// Adresse du dossier qui contient les deux fichiers. Vide : pas de mise à jour.
+/// Adresse du dossier qui contient l'annonce. Vide : pas de mise à jour.
 const URL: &str = include_str!("../update-url.txt");
 /// Clé publique, seule capable de valider une version.
 const KEY: &str = include_str!("../release.pub");
@@ -164,7 +164,7 @@ fn fetch() -> &'static str {
     let result = offer()
         .ok_or_else(|| "aucune version proposée".to_owned())
         .and_then(|new| {
-            let file = get(&format!("{}/{FILE}", url()), MAX_SIZE)?;
+            let file = get(&file_url(&new.page), MAX_SIZE)?;
             // Exactement le fichier dont l'empreinte a été montrée.
             if hex(&Sha256::digest(&file)) != new.hash {
                 return Err("fichier différent de celui qui a été signé".into());
@@ -241,9 +241,53 @@ fn verify(manifest: &str) -> Outcome<Offer> {
     })
 }
 
-fn number(version: &str) -> [u32; 3] {
-    let mut parts = version.split('.').map(|p| p.parse().unwrap_or(0));
-    std::array::from_fn(|_| parts.next().unwrap_or(0))
+/// Ordre des versions : `0.3.0-alpha.1`, puis `0.3.0-alpha.2`, puis `0.3.0`.
+fn number(version: &str) -> [u32; 4] {
+    let (main, pre) = match version.split_once('-') {
+        Some((main, pre)) => (main, pre.rsplit('.').next().and_then(|n| n.parse().ok())),
+        None => (version, Some(u32::MAX)),
+    };
+    let mut parts = main.split('.').map(|p| p.parse().unwrap_or(0));
+    let mut next = || parts.next().unwrap_or(0);
+    [next(), next(), next(), pre.unwrap_or(0)]
+}
+
+/// Avec GitHub, le fichier est joint à la version dont la page est signée.
+/// Sinon, il est à côté de l'annonce.
+fn file_url(page: &str) -> String {
+    match page.split_once("/releases/tag/") {
+        Some((repo, tag)) if repo.starts_with("https://github.com/") => {
+            format!("{repo}/releases/download/{tag}/{FILE}")
+        }
+        _ => format!("{}/{FILE}", url()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions_in_order() {
+        let order = [
+            "0.2.0",
+            "0.3.0-alpha.1",
+            "0.3.0-alpha.2",
+            "0.3.0-alpha.10",
+            "0.3.0",
+            "0.3.1-alpha.1",
+        ];
+        assert!(order.windows(2).all(|v| number(v[0]) < number(v[1])));
+    }
+
+    #[test]
+    fn file_beside_its_page() {
+        assert_eq!(
+            file_url("https://github.com/a/b/releases/tag/v1"),
+            "https://github.com/a/b/releases/download/v1/msimg32.dll"
+        );
+        assert!(!file_url("https://example.org/releases/tag/v1").contains("example.org"));
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {

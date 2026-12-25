@@ -1,4 +1,4 @@
-# Prepare une version signee dans dist\ : les trois fichiers a mettre en ligne.
+# Prepare une version signee : les fichiers a joindre dans dist\, l'annonce dans updates\.
 # -Page : page des changements, montree avant l'installation. Deduite de l'adresse avec GitHub.
 # La version est celle de loader\Cargo.toml. Il faut la cle privee (voir tools\sign).
 param([string]$Page)
@@ -11,11 +11,15 @@ if ((& $sign key) -ne (Get-Content loader\release.pub).Trim()) { 'ECHEC : loader
 $url = "$(Get-Content loader\update-url.txt)".Trim()
 if (-not $url) { 'ECHEC : loader\update-url.txt est vide, cette version ne trouverait jamais les suivantes'; exit 1 }
 $version = [regex]::Match((Get-Content loader\Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-if (-not $Page -and $url -match '^(https://github\.com/[^/]+/[^/]+)/') { $Page = "$($Matches[1])/releases/tag/v$version" }
+if (-not $Page -and $url -match '^https://raw\.githubusercontent\.com/([^/]+/[^/]+)/') { $Page = "https://github.com/$($Matches[1])/releases/tag/v$version" }
 if (-not $Page) { 'ECHEC : indiquer -Page, la page qui presente les changements'; exit 1 }
 & .\build.ps1
 if ($LASTEXITCODE) { exit 1 }
 Copy-Item loader\target\release\msimg32.dll dist\msimg32.dll
-& $sign file $version dist\msimg32.dll dist\fs-plus.txt $Page
+New-Item -ItemType Directory -Force updates | Out-Null
+& $sign file $version dist\msimg32.dll updates\fs-plus.txt $Page
 if ($LASTEXITCODE) { exit 1 }
-"version $version prete : dist\FS-Plus-Setup.exe, dist\msimg32.dll, dist\fs-plus.txt"
+# Le bouton de telechargement du README mene a cette version.
+$readme = "$PSScriptRoot\README.md"
+[IO.File]::WriteAllText($readme, ([IO.File]::ReadAllText($readme) -replace 'releases/download/v[^/]+/', "releases/download/v$version/"))
+"version $version prete : dist\FS-Plus-Setup.exe et dist\msimg32.dll a joindre, puis updates\ et README.md a envoyer"

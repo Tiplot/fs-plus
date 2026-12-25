@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/latest/download/FS-Plus-Setup.exe">⬇️ Télécharger pour Windows</a></b>
+  <b><a href="../../releases/download/v0.3.0-alpha.1/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -11,7 +11,9 @@
 **FS Plus** ajoute des fonctions à l'application Windows **FranceStudent IA** déjà installée sur ton
 PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et se retire quand tu veux.
 
-> Projet indépendant, encore jeune. Testé avec FranceStudent IA 0.3.2.
+> [!WARNING]
+> **Version alpha.** Des bugs sont possibles et tout peut encore changer. Projet indépendant, testé
+> avec FranceStudent IA 0.3.2 sur Windows 11.
 
 ## Ce qu'il ajoute
 
@@ -25,7 +27,7 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 ## Installer
 
 1. Installe d'abord **FranceStudent IA**.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/latest/download/FS-Plus-Setup.exe) et lance-le.
+2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.1/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
