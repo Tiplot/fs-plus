@@ -4,6 +4,8 @@
 //! `--install [dossier]` et `--remove [dossier]`, sans question.
 #![windows_subsystem = "windows"]
 
+mod shortcut;
+
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -13,6 +15,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 const APP: &str = "FranceStudent IA";
+/// Ancien nom de l'application, installée dans un autre dossier.
+const OLD: &str = "FranceStudent GPT";
 const EXE: &str = "francestudent-gpt.exe";
 const FILE: &str = "msimg32.dll";
 const MARK: &[u8] = b"FS-PLUS-ADDON";
@@ -36,6 +40,44 @@ fn find() -> Option<PathBuf> {
         .into_iter()
         .flatten()
         .find(|d| d.join(EXE).is_file())
+}
+
+/// Programme de l'ancienne application, si elle est encore là.
+fn old() -> Option<PathBuf> {
+    let program = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        .join(OLD)
+        .join(EXE);
+    program.is_file().then_some(program)
+}
+
+/// Le menu Démarrer doit mener à l'application qui contient FS Plus.
+fn shortcuts(dir: &Path) {
+    let (program, folders) = (dir.join(EXE), shortcut::folders());
+    if let Some(menu) = folders.first().filter(|m| m.is_dir()) {
+        let file = menu.join(format!("{APP}.lnk"));
+        if !file.exists() {
+            let _ = shortcut::point(&file, &program);
+        }
+    }
+    let Some(old) = old() else {
+        return;
+    };
+    let wrong: Vec<PathBuf> = folders
+        .iter()
+        .map(|f| f.join(format!("{OLD}.lnk")))
+        .filter(|f| shortcut::target(f).is_some_and(|t| t.as_os_str().eq_ignore_ascii_case(&old)))
+        .collect();
+    let text = "Tu as encore l'ancienne application, FranceStudent GPT, et son raccourci ouvre \
+ une version sans FS Plus.\n\nFaire ouvrir FranceStudent IA par ce raccourci ?";
+    if !wrong.is_empty() && ask(text, MB_YESNO | MB_ICONQUESTION) == IDYES {
+        let failed = wrong.iter().any(|f| shortcut::point(f, &program).is_err());
+        if failed {
+            ask(
+  "Le raccourci n'a pas pu être modifié. Ouvre FranceStudent IA depuis le menu Démarrer.",
+         MB_ICONWARNING,
+     );
+        }
+    }
 }
 
 fn is_ours(file: &Path) -> bool {
@@ -95,10 +137,15 @@ fn ask(text: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
 
 fn dialog() {
     let Some(dir) = find() else {
-        ask(
-            "FranceStudent IA n'est pas installé sur ce PC.",
-            MB_ICONWARNING,
-        );
+        let text = if old().is_some() {
+            "Tu as l'ancienne application, FranceStudent GPT. FS Plus a besoin de la nouvelle, \
+      FranceStudent IA.\n\nMets-la à jour : ouvre-la et accepte la mise à jour. Relance ensuite \
+   ce programme."
+        } else {
+            "FranceStudent IA n'est pas installé sur ce PC. Installe-la d'abord, puis relance ce \
+      programme."
+        };
+        ask(text, MB_ICONWARNING);
         return;
     };
     let installed = is_ours(&dir.join(FILE));
@@ -107,7 +154,10 @@ fn dialog() {
             "FS Plus est déjà installé.\n\nOui : le mettre à jour\nNon : le désinstaller",
             MB_YESNOCANCEL | MB_ICONQUESTION,
         ) {
-            IDYES => install(&dir).map(|_| "FS Plus est à jour."),
+            IDYES => install(&dir).map(|_| {
+                shortcuts(&dir);
+                "FS Plus est à jour."
+            }),
             IDNO => remove(&dir).map(|_| "FS Plus est désinstallé."),
             _ => return,
         }
@@ -117,11 +167,14 @@ fn dialog() {
         if ask(text, MB_OKCANCEL | MB_ICONQUESTION) != IDOK {
             return;
         }
-        install(&dir).map(|_| "FS Plus est installé.")
+        install(&dir).map(|_| {
+            shortcuts(&dir);
+            "FS Plus est installé."
+        })
     };
     match result {
         Ok(text) => ask(
-            &format!("{text}\n\nFerme puis rouvre FranceStudent IA."),
+            &format!("{text}\n\nFerme l'application, puis ouvre FranceStudent IA depuis le menu Démarrer."),
             MB_ICONINFORMATION,
         ),
         Err(e) => ask(&format!("Échec : {e}"), MB_ICONERROR),

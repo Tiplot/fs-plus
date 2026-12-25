@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/download/v0.3.0-alpha.3/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
+  <b><a href="../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -27,8 +27,8 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 
 ## Installer
 
-1. Installe d'abord **FranceStudent IA**.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.3/FS-Plus-Setup.exe) et lance-le.
+1. Installe d'abord **FranceStudent IA**. Si tu as encore **FranceStudent GPT**, son ancien nom, mets-la à jour.
+2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
@@ -71,6 +71,13 @@ Get-FileHash .\FS-Plus-Setup.exe
 ```
 
 Tu peux aussi lire le code et [compiler l'addon toi-même](CONTRIBUTING.md).
+</details>
+
+<details>
+<summary><b>FS Plus n'apparaît pas, ou l'application demande une mise à jour à chaque ouverture</b></summary><br>
+
+Tu ouvres sans doute l'ancienne application, **FranceStudent GPT**. Ouvre **FranceStudent IA** depuis le
+menu Démarrer, ou relance `FS-Plus-Setup.exe` : il propose de corriger l'ancien raccourci.
 </details>
 
 <details>

@@ -1,6 +1,6 @@
 [package]
 name = "fs-plus-setup"
-version = "0.3.0-alpha.3"
+version = "0.3.0-alpha.4"
 description = "Installe ou retire FS Plus"
 edition = "2021"
 license = "MIT"
@@ -9,6 +9,10 @@ license = "MIT"
 winreg = "0.55"
 windows = { version = "0.62.2", features = [
   "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_Storage_FileSystem",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
   "Win32_UI_WindowsAndMessaging",
 ] }
 
