@@ -112,6 +112,16 @@ Après trois démarrages ratés, FS Plus se désactive tout seul. Tu peux aussi 
 `FS-Plus-Setup.exe`, puis [signaler le problème](../../issues/new/choose).
 </details>
 
+<details>
+<summary><b>Que garde le mode Work sur mon PC ?</b></summary><br>
+
+Les 100 dernières actions de l'IA (commandes, extraits de fichiers et résultats), dans les données de
+l'application : le bouton **Effacer** les retire. Pour pouvoir annuler, il garde aussi l'ancienne version
+des 200 derniers fichiers modifiés, dans `%LOCALAPPDATA%\FS Plus\work`. Work ajoute une courte consigne à
+ton message quand tu changes d'agent, et n'envoie rien d'autre. Annuler ne concerne que les outils de
+fichiers : ce qu'une commande a changé n'est pas annulé.
+</details>
+
 ## Participer
 
 Une idée ou un bug ? [Ouvre un ticket](../../issues/new/choose). Pour le code, tout est dans
