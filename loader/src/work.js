@@ -164,12 +164,13 @@
     const r = composer?.getBoundingClientRect();
     ui.dock.hidden = !r?.width;
     if (r?.width) {
-      const now = `left:${r.left + 10}px;top:${r.bottom - 38}px;width:${r.width - 20}px`;
+      const now = `${r.left} ${r.bottom} ${r.width}`;
       if (now !== place) {
-        place = now;
-        ui.dock.style.left = `${r.left + 10}px`;
+ place = now;
+        // Marge de 20 px : les boutons restent dans l'arrondi du verre.
+        ui.dock.style.left = `${r.left + 20}px`;
         ui.dock.style.top = `${r.bottom - 38}px`;
- ui.dock.style.width = `${r.width - 20}px`;
+ ui.dock.style.width = `${r.width - 40}px`;
       }
     }
     requestAnimationFrame(track);
@@ -341,12 +342,22 @@
       text-overflow: ellipsis; white-space: nowrap; }
     #fw-modes button:focus-visible, #fw-dock button:focus-visible { outline: 2px solid var(--ring); }
 
-    /* Page Work : fond uni et zone de saisie sobre. Un rayon de 16 px garde le repérage du verre. */
-    html[data-fs-work][data-fs-work][data-fs-work] main {
+    /* Place pour la ligne Plan / Build, avec ou sans verre */
+    html[data-fs-work] [data-fs-composer][data-fs-composer] { padding-bottom: 42px !important; }
+
+    /* Liquid Glass allumé : ses fonds restent visibles, seule la marge gauche change. */
+    html[data-lg-on][data-fs-work]:not([data-fs-side]) main.bg-background.bg-background { margin-left: 8px; }
+    html[data-lg-on] #fw-panel { background: color-mix(in srgb, var(--popover) 45%, transparent);
+      backdrop-filter: blur(22px) saturate(1.4); border-radius: var(--lg-radius);
+      box-shadow: var(--lg-edge), 0 1px 14px rgba(0, 0, 0, var(--lg-shadow)); }
+    html[data-lg-on] #fw-modes { backdrop-filter: blur(14px) saturate(1.3); box-shadow: var(--lg-edge); }
+
+    /* Liquid Glass éteint : fond uni. Un rayon de 16 px garde le repérage de la zone de saisie. */
+    html:not([data-lg-on])[data-fs-work][data-fs-work][data-fs-work] main {
       margin: 0 6px 6px !important; border-radius: 10px !important; box-shadow: none !important;
       background: color-mix(in srgb, var(--background) 94%, var(--foreground)) !important; }
-    html[data-fs-work] [data-fs-composer][data-fs-composer][data-fs-composer][data-fs-composer] {
-      padding-bottom: 42px !important; border-radius: 16px !important; box-shadow: none !important;
+    html:not([data-lg-on])[data-fs-work] [data-fs-composer][data-fs-composer][data-fs-composer][data-fs-composer] {
+      border-radius: 16px !important; box-shadow: none !important;
       border-color: color-mix(in srgb, var(--foreground) 12%, transparent) !important;
       background: color-mix(in srgb, var(--background) 88%, var(--foreground)) !important; }
 
