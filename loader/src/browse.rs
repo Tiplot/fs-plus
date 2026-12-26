@@ -16,19 +16,35 @@ use windows::Win32::Foundation::RECT;
 
 /// Texte et éléments utilisables de la page, numérotés pour `click` et `type`.
 const READ: &str = r#"(() => {
+  // Certains sites rangent leur contenu dans des blocs isolés, qu'il faut parcourir un par un.
+  const roots = [document];
+  for (let i = 0; i < roots.length && roots.length < 2000; i++) {
+    for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+  }
+  const drawn = (e) => {
+    const display = getComputedStyle(e).display;
+    return display === 'contents' ? drawn(e.parentElement ?? e.getRootNode().host) : e.getClientRects().length > 0;
+  };
+  const parts = [document.body?.innerText ?? ''];
+  for (const root of roots.slice(1)) {
+    for (const e of root.children) {
+      if (e.innerText && !/^(style|script|template)$/i.test(e.tagName) && drawn(e)) parts.push(e.innerText);
+    }
+  }
+  const text = parts.map((p) => p.trim()).filter(Boolean).join('\n').replace(/\n{3,}/g, '\n\n');
   const seen = (e) => {
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
   };
   const wanted = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true]';
-  const list = [...document.querySelectorAll(wanted)].filter(seen).slice(0, 150);
+  const list = roots.flatMap((r) => [...r.querySelectorAll(wanted)]).filter(seen).slice(0, 150);
   window.__fsWork = list;
   const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.placeholder || e.name || e.title || '')
     .trim().replace(/\s+/g, ' ').slice(0, 80);
   return {
     url: location.href,
     title: document.title,
-    text: (document.body?.innerText ?? '').slice(0, 12000),
+    text: text.slice(0, 16000),
     items: list.map((e, i) => `[${i + 1}] ${e.tagName.toLowerCase()}${e.type ? ':' + e.type : ''} ${name(e)}`),
   };
 })()"#;

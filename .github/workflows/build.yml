@@ -1,9 +1,11 @@
 # Compile l'installateur de la branche Work, à télécharger dans l'onglet Actions.
+# Un tag `v…-work.…` le publie aussi en pré-version, si tous les tests passent.
 name: Compiler
 
 on:
   push:
     branches: [feature/work-mode]
+    tags: ['v*-work.*']
   workflow_dispatch:
 
 permissions:
@@ -30,3 +32,22 @@ jobs:
         run: cargo test --manifest-path loader/Cargo.toml work
       - uses: actions/upload-artifact@v4
         with: { name: FS-Plus-Setup, path: dist/FS-Plus-Setup.exe, if-no-files-found: error }
+
+  publier:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: FS-Plus-Setup }
+      - name: Pré-version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp .github/release-work.md notes.md
+          printf '\nSHA-256 de `FS-Plus-Setup.exe` : `%s`\n' "$(sha256sum FS-Plus-Setup.exe | cut -d ' ' -f 1)" >> notes.md
+          gh release create "$GITHUB_REF_NAME" FS-Plus-Setup.exe --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "FS Plus Work, pré-alpha (pas fini)" --notes-file notes.md

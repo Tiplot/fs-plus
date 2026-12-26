@@ -41,7 +41,8 @@ Les réglages sont dans **Paramètres > Apparence**.
 
 **Désinstaller ou réinstaller :** relance `FS-Plus-Setup.exe`.
 
-**Essayer cette version avec Work :** connecte-toi à GitHub, ouvre la dernière compilation réussie dans
+**Essayer cette version avec Work :** prends la dernière [pré-version](https://github.com/yonkyo-aburame/fs-plus/releases)
+et lis ses avertissements. Pour la toute dernière compilation, connecte-toi à GitHub, ouvre
 [Actions](https://github.com/yonkyo-aburame/fs-plus/actions), télécharge **FS-Plus-Setup** tout en bas,
 puis lance l'installateur. Une mise à jour officielle de FS Plus remplace cette version et retire Work.
 
@@ -66,8 +67,8 @@ Choisis **Work** en haut de la fenêtre, puis ton dossier de projet. C'est toujo
 
 ### Où ça en est
 
-- **Essayé dans l'application :** créer puis modifier un fichier avec Build.
-- **Pas encore confirmé dans l'application :** Changes, Files, Browse, Terminal, Équipe, Annuler, Stop, les
+- **Essayé dans l'application :** créer puis modifier un fichier avec Build, et ouvrir une page dans Browse.
+- **Pas encore confirmé dans l'application :** le reste de Browse, Changes, Files, Terminal, Équipe, Annuler, Stop, les
   onglets et le choix du dossier.
 - **Limites connues :**
   - Files ne permet pas encore de modifier un fichier.
