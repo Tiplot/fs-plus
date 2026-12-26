@@ -9,11 +9,15 @@ fn main() {
     println!("cargo:rerun-if-changed={}", module.display());
     println!("cargo:rerun-if-changed=src/page.js");
     println!("cargo:rerun-if-changed=src/pc.js");
+    println!("cargo:rerun-if-changed=src/effort.js");
+    println!("cargo:rerun-if-changed=src/quote.js");
     let read = |path: &Path| {
         fs::read_to_string(path).expect("lancer build.ps1, qui compile d'abord glass/")
     };
     let page = read(Path::new("src/page.js"))
         .replace("/*PC*/", &read(Path::new("src/pc.js")))
+        .replace("/*EFFORT*/", &read(Path::new("src/effort.js")))
+        .replace("/*QUOTE*/", &read(Path::new("src/quote.js")))
         .replace("/*MODULE*/", &read(&module))
         .replace("/*GLUE*/", &read(&glue));
     fs::write(
