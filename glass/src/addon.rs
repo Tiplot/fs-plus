@@ -1,8 +1,8 @@
 //! Section « FS Plus » des réglages, et proposition des mises à jour de l'addon.
 //! Rien n'est téléchargé ni installé sans un clic sur « Installer ».
 
-use crate::{chrome::listen, desktop, settings};
-use std::cell::RefCell;
+use crate::{chrome::listen, control, desktop, settings};
+use std::cell::{Cell, RefCell};
 use wasm_bindgen::{prelude::*, JsCast};
 use web_sys::{Document, Element, Event};
 
@@ -16,6 +16,10 @@ struct State {
     status: String,
     new: String,
     hash: String,
+    /// Les versions alpha sont aussi proposées.
+    alpha: bool,
+    /// Nouveautés de la version proposée, sans caractère `|`.
+    notes: String,
 }
 
 impl State {
@@ -28,6 +32,8 @@ impl State {
             status: next(),
             new: next(),
             hash: next(),
+            alpha: next() == "1",
+            notes: next(),
         }
     }
 
@@ -39,25 +45,76 @@ impl State {
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::default();
+    /// Raccourci global actif pour montrer ou cacher l'application.
+    static HOTKEY: Cell<bool> = const { Cell::new(false) };
 }
 
 fn html(french: bool) -> String {
     let t = |fr: &'static str, en: &'static str| if french { fr } else { en };
+    let alpha = t(
+        "Recevoir aussi les versions alpha",
+        "Also receive alpha versions",
+    );
+    let hotkey = t(
+        "Raccourci global Ctrl+Alt+F pour montrer ou cacher l'application",
+        "Global shortcut Ctrl+Alt+F to show or hide the app",
+    );
     format!(
         "<div class=\"lg-head\"><div>\
          <p class=\"text-muted-foreground text-xs font-semibold tracking-wide uppercase\">FS Plus</p>\
-  <p class=\"text-muted-foreground mt-2 text-sm\">{}</p></div>\
-  <button type=\"button\" role=\"switch\" class=\"lg-switch\" id=\"fs-auto\" aria-label=\"{}\"></button></div>\
+  <p class=\"text-muted-foreground mt-2 text-sm\">{intro}</p></div>\
+  <button type=\"button\" role=\"switch\" class=\"lg-switch\" id=\"fs-auto\" aria-label=\"{auto}\"></button></div>\
   <div class=\"fs-line\"><span id=\"fs-status\" role=\"status\"></span>\
-         <button type=\"button\" class=\"lg-button\" data-fs=\"check\">{}</button></div>\
-         <div id=\"fs-offer\"></div>",
-        t(
-     "Chercher les mises à jour de l'addon au démarrage. Rien n'est installé sans ton accord.",
-     "Look for addon updates at startup. Nothing is installed without your consent."
- ),
-        t("Chercher les mises à jour au démarrage", "Look for updates at startup"),
-        t("Vérifier maintenant", "Check now"),
+         <button type=\"button\" class=\"lg-button\" data-fs=\"check\">{check}</button></div>\
+         <div id=\"fs-offer\"></div>\
+  <div class=\"fs-line\"><span>{alpha}<br><small class=\"text-muted-foreground\">{alpha_hint}</small></span>\
+  <button type=\"button\" role=\"switch\" class=\"lg-switch\" id=\"fs-alpha\" aria-label=\"{alpha}\"></button></div>\
+  <div class=\"fs-line\"><span>{hotkey}</span>\
+  <button type=\"button\" role=\"switch\" class=\"lg-switch\" id=\"fs-hotkey\" aria-label=\"{hotkey}\"></button></div>\
+  <div class=\"fs-line\"><span id=\"fs-diag\" class=\"text-muted-foreground text-xs\"></span>\
+         <button type=\"button\" class=\"lg-button\" data-fs=\"reload\">{reload}</button></div>\
+  <p class=\"text-muted-foreground mt-2 text-xs\">{reload_hint}</p>",
+        intro = t(
+            "Chercher les mises à jour de l'addon au démarrage. Rien n'est installé sans ton accord.",
+            "Look for addon updates at startup. Nothing is installed without your consent."
+        ),
+        auto = t("Chercher les mises à jour au démarrage", "Look for updates at startup"),
+        check = t("Vérifier maintenant", "Check now"),
+        alpha = alpha,
+        alpha_hint = t(
+            "Sinon, seules les versions finales sont proposées.",
+            "Otherwise, only final versions are offered."
+        ),
+        hotkey = hotkey,
+        reload = t("Recharger l'interface", "Reload the interface"),
+        reload_hint = t(
+            "Si l'interface se comporte mal après une mise à jour de FranceStudent IA, recharge-la.",
+            "If the interface misbehaves after a FranceStudent IA update, reload it."
+        ),
     )
+}
+
+/// Bloc repliable des nouveautés de la version proposée.
+fn notes_html(state: &State, french: bool) -> String {
+    if state.notes.is_empty() {
+        return String::new();
+    }
+    let title = if french {
+        "Nouveautés de cette version"
+    } else {
+        "What's new in this version"
+    };
+    format!(
+        "<details class=\"fs-hash\"><summary>{title}</summary>\
+         <div data-fs-notes style=\"white-space:pre-wrap\"></div></details>"
+    )
+}
+
+/// Remplit le bloc des nouveautés par son texte, jamais par du HTML.
+fn fill_notes(root: &Element, state: &State) {
+    if let Ok(Some(node)) = root.query_selector("[data-fs-notes]") {
+        node.set_text_content(Some(&state.notes));
+    }
 }
 
 /// Ce qu'il faut pour décider : le lien, l'empreinte et les choix.
@@ -76,9 +133,11 @@ fn choices(state: &State, french: bool, later: bool) -> String {
         ),
     );
     html += &format!(
-        "<details class=\"fs-hash\"><summary>{}</summary><code>{hash}</code></details><div class=\"fs-actions\">",
+        "<details class=\"fs-hash\"><summary>{}</summary><code>{hash}</code></details>",
         t("Empreinte SHA-256 du fichier", "File SHA-256 hash")
     );
+    html += &notes_html(state, french);
+    html += "<div class=\"fs-actions\">";
     html += &button("install", "lg-button fs-main", t("Installer", "Install"));
     if later {
         html += &button("later", "lg-button", t("Plus tard", "Later"));
@@ -119,6 +178,52 @@ fn sentence(state: &State, french: bool) -> String {
     format!("Version {} : {detail}", state.version)
 }
 
+/// Ligne de diagnostic : version de l'addon, verre, contrôle du PC, dernière erreur.
+fn diag(doc: &Document) -> String {
+    let state = STATE.with(|s| s.borrow().clone());
+    let french = settings::french(doc);
+    let glass = doc
+        .document_element()
+        .is_some_and(|h| h.has_attribute("data-lg-on"));
+    let control = control::summary(french);
+    let last = desktop::last_report();
+    let last = if last.is_empty() {
+        if french { "aucune".to_owned() } else { "none".to_owned() }
+    } else {
+        last
+    };
+    if french {
+        format!(
+            "FS Plus {} · Liquid Glass : {} · Contrôle du PC : {} · Dernière erreur : {}",
+            state.version,
+            if glass { "actif" } else { "désactivé" },
+            control,
+            last
+        )
+    } else {
+        format!(
+            "FS Plus {} · Liquid Glass: {} · PC control: {} · Last error: {}",
+            state.version,
+            if glass { "on" } else { "off" },
+            control,
+            last
+        )
+    }
+}
+
+pub fn refresh_diag(doc: &Document) {
+    if let Some(line) = doc.get_element_by_id("fs-diag") {
+        line.set_text_content(Some(&diag(doc)));
+    }
+}
+
+fn refresh_hotkey(doc: &Document) {
+    if let Some(switch) = doc.get_element_by_id("fs-hotkey") {
+        let on = HOTKEY.with(|h| h.get());
+        let _ = switch.set_attribute("aria-checked", if on { "true" } else { "false" });
+    }
+}
+
 /// Ajoute la section sous celle du verre, ou la retire avec elle.
 pub fn mount(doc: &Document) -> Result<(), JsValue> {
     let (above, current) = (
@@ -153,6 +258,10 @@ fn show(doc: &Document) -> Result<(), JsValue> {
     if let Some(switch) = doc.get_element_by_id("fs-auto") {
         switch.set_attribute("aria-checked", if state.auto { "true" } else { "false" })?;
     }
+    if let Some(switch) = doc.get_element_by_id("fs-alpha") {
+        switch.set_attribute("aria-checked", if state.alpha { "true" } else { "false" })?;
+    }
+    refresh_hotkey(doc);
     if let Some(line) = doc.get_element_by_id("fs-status") {
         line.set_text_content(Some(&sentence(&state, french)));
     }
@@ -163,11 +272,13 @@ fn show(doc: &Document) -> Result<(), JsValue> {
             String::new()
         };
         offer.set_inner_html(&html);
+        fill_notes(&offer, &state);
     }
     if let Some(check) = doc.query_selector("[data-fs=check]")? {
         let busy = ["checking", "installing", "ready"].contains(&state.status.as_str());
         check.toggle_attribute_with_force("disabled", busy)?;
     }
+    refresh_diag(doc);
     Ok(())
 }
 
@@ -207,6 +318,7 @@ fn card(doc: &Document, state: &State) -> Result<(), JsValue> {
         String::new()
     };
     card.insert_adjacent_html("beforeend", &rest)?;
+    fill_notes(&card, state);
     doc.body().ok_or("body")?.append_child(&card)?;
     Ok(())
 }
@@ -225,6 +337,11 @@ pub fn start(doc: &Document) -> Result<(), JsValue> {
         }
     });
     let page = doc.clone();
+    desktop::on_hotkey(move |value| {
+        HOTKEY.with(|h| h.set(value == "1"));
+        refresh_hotkey(&page);
+    });
+    let page = doc.clone();
     listen(doc, "click", move |e: Event| {
         // Un vrai clic seulement : aucun script de la page ne peut accepter à la place de la personne.
         if !e.is_trusted() {
@@ -237,12 +354,26 @@ pub fn start(doc: &Document) -> Result<(), JsValue> {
             let on = target.get_attribute("aria-checked").as_deref() == Some("true");
             return desktop::update(if on { "manual" } else { "auto" });
         }
+        if target.id() == "fs-alpha" {
+            let on = target.get_attribute("aria-checked").as_deref() == Some("true");
+            return desktop::update(if on { "stable" } else { "alpha" });
+        }
+        if target.id() == "fs-hotkey" {
+            let on = target.get_attribute("aria-checked").as_deref() == Some("true");
+            return desktop::hotkey(if on { "off" } else { "on" });
+        }
         match target.get_attribute("data-fs").as_deref() {
             Some("later") => close_card(&page),
-            Some(action @ ("check" | "page" | "install" | "skip")) => desktop::update(action),
+            Some("reload") => {
+                let _ = js_sys::eval("window.location.reload()");
+            }
+            Some(action @ ("check" | "page" | "install" | "skip")) => {
+                desktop::update(action)
+            }
             _ => {}
         }
     })?;
     desktop::update("status");
+    desktop::hotkey("status");
     Ok(())
 }

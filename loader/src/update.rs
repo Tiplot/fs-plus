@@ -32,6 +32,8 @@ struct Offer {
     hash: String,
     /// Page qui présente les changements et le code.
     page: String,
+    /// Corps de la release GitHub, facultatif, pour la carte de mise à jour.
+    notes: String,
 }
 
 static OFFER: Mutex<Option<Offer>> = Mutex::new(None);
@@ -66,6 +68,33 @@ pub fn set_auto(on: bool) {
     crate::window::update_changed();
 }
 
+/// Les versions alpha sont proposées, sauf si la personne a choisi le canal stable.
+pub fn alpha_channel() -> bool {
+    !data("stable-only").is_some_and(|f| f.exists())
+}
+
+pub fn set_alpha(on: bool) {
+    if let Some(file) = data("stable-only") {
+        let _ = if on {
+            fs::remove_file(file)
+        } else {
+            fs::write(file, "")
+        };
+    }
+    // Une version alpha déjà proposée n'a plus lieu d'être sur le canal stable.
+    let stale = !on
+        && offer().is_some_and(|o| o.version.contains('-'))
+        && matches!(status(), "available" | "skipped" | "failed");
+    if stale {
+        if let Ok(mut current) = OFFER.lock() {
+            *current = None;
+        }
+        set(if url().is_empty() { "unset" } else { "current" });
+        return;
+    }
+    crate::window::update_changed();
+}
+
 fn offer() -> Option<Offer> {
     OFFER.lock().ok()?.clone()
 }
@@ -74,10 +103,17 @@ fn status() -> &'static str {
     STATUS.lock().map_or("", |s| *s)
 }
 
-/// `recherche|version|état|nouvelle version|empreinte`, pour la page.
+/// `recherche|version|état|nouvelle version|empreinte|canal alpha|notes`, pour la page.
 pub fn describe() -> String {
-    let (new, hash) = offer().map(|o| (o.version, o.hash)).unwrap_or_default();
-    format!("{}|{VERSION}|{}|{new}|{hash}", auto() as u8, status())
+    let (new, hash, notes) = offer()
+        .map(|o| (o.version, o.hash, o.notes))
+        .unwrap_or_default();
+    format!(
+        "{}|{VERSION}|{}|{new}|{hash}|{}|{notes}",
+        auto() as u8,
+        status(),
+        alpha_channel() as u8
+    )
 }
 
 fn set(status: &'static str) {
@@ -131,9 +167,17 @@ fn look(asked: bool) -> &'static str {
             return "error";
         }
     };
-    let Some(new) = found else {
+    let Some(mut new) = found else {
         return if url().is_empty() { "unset" } else { "current" };
     };
+    // Canal stable : une version alpha n'est pas proposée.
+    if !alpha_channel() && new.version.contains('-') {
+        if let Ok(mut offer) = OFFER.lock() {
+            *offer = None;
+        }
+        return if url().is_empty() { "unset" } else { "current" };
+    }
+    new.notes = fetch_notes(&new.page).unwrap_or_default();
     let skipped = data("skip-update").and_then(|f| fs::read_to_string(f).ok());
     if let Ok(mut offer) = OFFER.lock() {
         *offer = Some(new.clone());
@@ -238,7 +282,44 @@ fn verify(manifest: &str) -> Outcome<Offer> {
         version: version.into(),
         hash: hash.into(),
         page: page.into(),
+        notes: String::new(),
     })
+}
+
+/// Adresse de l'API GitHub du corps de la version, quand la page est une version GitHub.
+fn notes_url(page: &str) -> Option<String> {
+    let (repo, tag) = page.split_once("/releases/tag/")?;
+    let repo = repo.strip_prefix("https://github.com/")?.trim_end_matches('/');
+    let (owner, name) = repo.split_once('/')?;
+    let ok = |s: &str| {
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+    };
+    let tag = tag.split(['?', '#']).next().unwrap_or("").trim_end_matches('/');
+    (ok(owner) && ok(name) && ok(tag))
+        .then(|| format!("https://api.github.com/repos/{repo}/releases/tags/{tag}"))
+}
+
+/// Notes de version : le corps de la release GitHub, facultatif.
+/// Un échec réseau ne gêne pas la mise à jour.
+fn fetch_notes(page: &str) -> Option<String> {
+    const HEADERS: &str = "User-Agent: FS-Plus\r\nAccept: application/vnd.github+json\r\n";
+    let url = notes_url(page)?;
+    let data = get_with(&url, 256 << 10, Some(HEADERS)).ok()?;
+    let json: serde_json::Value = serde_json::from_slice(&data).ok()?;
+    let body = json.get("body")?.as_str()?;
+    Some(clean_notes(body))
+}
+
+/// Un seul champ pour la page : pas de `|` ni de `\r`, taille bornée.
+fn clean_notes(text: &str) -> String {
+    let flat = text.replace('\r', "").replace('|', "¦");
+    let mut out: String = flat.chars().take(1200).collect();
+    if flat.chars().count() > 1200 {
+        out.push('…');
+    }
+    out.trim().to_owned()
 }
 
 /// Ordre des versions : `0.3.0-alpha.1`, puis `0.3.0-alpha.2`, puis `0.3.0`.
@@ -287,6 +368,26 @@ mod tests {
             "https://github.com/a/b/releases/download/v1/msimg32.dll"
         );
         assert!(!file_url("https://example.org/releases/tag/v1").contains("example.org"));
+    }
+
+    #[test]
+    fn github_release_notes_address() {
+        assert_eq!(
+            notes_url("https://github.com/extraopaa/fs-plus/releases/tag/v0.3.0-alpha.4").as_deref(),
+            Some("https://api.github.com/repos/extraopaa/fs-plus/releases/tags/v0.3.0-alpha.4")
+        );
+        assert_eq!(notes_url("https://example.org/releases/tag/v1"), None);
+        assert_eq!(
+            notes_url("https://github.com/a/b/releases/tag/v1\nUser-Agent: x"),
+            None
+        );
+    }
+
+    #[test]
+    fn notes_are_one_field() {
+        assert_eq!(clean_notes("a | b\r\nc  "), "a ¦ b\nc");
+        assert!(!clean_notes("x|y").contains('|'));
+        assert!(clean_notes(&"x".repeat(1500)).chars().count() <= 1201);
     }
 }
 
@@ -339,8 +440,13 @@ impl Drop for Handle {
     }
 }
 
-/// Téléchargement avec les services de Windows, donc avec le proxy et les certificats du PC.
 fn get(url: &str, limit: usize) -> Outcome<Vec<u8>> {
+    get_with(url, limit, None)
+}
+
+/// Téléchargement avec les services de Windows, donc avec le proxy et les certificats du PC.
+/// `headers` : en-têtes HTTP facultatifs, terminés par `\r\n`.
+fn get_with(url: &str, limit: usize, headers: Option<&str>) -> Outcome<Vec<u8>> {
     let (secure, rest) = match url.split_once("://") {
         Some(("https", rest)) => (true, rest),
         Some(("http", rest)) if cfg!(feature = "side-by-side") => (false, rest),
@@ -376,7 +482,9 @@ fn get(url: &str, limit: usize) -> Outcome<Vec<u8>> {
                 WINHTTP_OPEN_REQUEST_FLAGS(0)
             },
         ))?;
-        WinHttpSendRequest(request.0, None, None, 0, 0, 0).map_err(text)?;
+        let extra: Vec<u16> = headers.unwrap_or("").encode_utf16().collect();
+        let given = headers.map(|_| extra.as_slice());
+        WinHttpSendRequest(request.0, given, None, 0, 0, 0).map_err(text)?;
         WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(text)?;
         let (mut code, mut size) = (0u32, 4u32);
         WinHttpQueryHeaders(

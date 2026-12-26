@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
+  <b><a href="../../releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -19,16 +19,17 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 
 | | |
 |---|---|
-| 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Trois styles (Regular, Frosted, Dome) et 11 réglages. |
-| 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Désactivé par défaut. |
-| 🔗 **Styles à partager** | Ton réglage tient dans un code : envoie-le, l'autre le colle. |
+| 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Six styles (Regular, Frosted, Dome, Clair, Océan, Discret), 11 réglages et une apparence automatique (suivre Windows ou la nuit). |
+| 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Elle peut cliquer par nom, attendre un élément, lire le texte d'une fenêtre ou ne voir qu'une seule fenêtre. Un bandeau avec **Arrêter** suit le travail, et une option demande ton accord avant chaque clic. Désactivé par défaut. |
+| 🔗 **Styles à partager** | Ton réglage et ton thème tiennent dans un code : envoie-le, l'autre le colle. |
 | 📌 **Premier plan** | Une épingle garde l'application au-dessus des autres fenêtres. |
-| 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. |
+| ⌨️ **Raccourci global** | `Ctrl+Alt+F` montre ou cache l'application depuis n'importe où (à activer dans les réglages). |
+| 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. Les nouveautés s'affichent dans l'app, et tu peux ne recevoir que les versions finales. |
 
 ## Installer
 
 1. Installe d'abord **FranceStudent IA**. Si tu as encore **FranceStudent GPT**, son ancien nom, mets-la à jour.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe) et lance-le.
+2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
@@ -41,15 +42,14 @@ FS Plus suffit, il n'y a rien d'autre à installer.
 
 1. Dans **Paramètres > Ordinateur**, active les outils, choisis un dossier de travail et ne désactive
    pas les commandes.
-2. Dans **Paramètres > Apparence > Contrôle du PC**, allume l'interrupteur et accepte.
+2. Dans **Paramètres > Contrôle du PC**, allume l'interrupteur et accepte.
 3. Ouvre une nouvelle conversation avec un modèle **Claude ou GPT**, puis demande par exemple
    « Ouvre Paint et dessine une maison ».
 
-Un anneau bleu suit la souris pendant que l'IA travaille. **Échap deux fois de suite arrête tout.**
+Un anneau bleu suit la souris et un bandeau « L'IA contrôle ton PC » s'affiche en haut de l'écran pendant que l'IA travaille ; son bouton **Arrêter** coupe tout de suite le contrôle.
+**Échap deux fois de suite arrête tout.**
 
-> [!CAUTION]
-> L'IA agit sans demander d'accord à chaque étape, même si l'application demande d'habitude de
-> valider les commandes. Elle peut se tromper ou se laisser influencer par un texte affiché à l'écran.
+Dans **Paramètres > Contrôle du PC**, l'option « Demander avant chaque clic et chaque frappe » fait valider chaque action par l'IA dans une fenêtre Windows. Sans elle, l'IA agit sans demander d'accord à chaque étape, même si l'application demande d'habitude de valider les commandes. Elle peut se tromper ou se laisser influencer par un texte affiché à l'écran.
 > Reste devant ton PC et ferme ce qui est privé : elle voit tout l'écran.
 
 - Les captures sont envoyées à France Student et au fournisseur du modèle. Elles sont enregistrées dans

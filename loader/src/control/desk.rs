@@ -3,7 +3,7 @@
 use super::Outcome;
 use std::ffi::c_void;
 use std::sync::Mutex;
-use windows::core::{w, Result, BOOL, HSTRING, PWSTR};
+use windows::core::{s, w, Result, BOOL, HSTRING, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::*;
@@ -12,6 +12,7 @@ use windows::Win32::System::Com::StructuredStorage::{IPropertyBag2, PROPBAG2};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoTaskMemFree, CLSCTX_ALL, STATFLAG_NONAME, STATSTG, STREAM_SEEK_SET,
 };
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
@@ -231,6 +232,125 @@ unsafe fn encode(view: &View, pixels: &[u8]) -> Result<Vec<u8>> {
         .ok()?;
     bytes.truncate(read as usize);
     Ok(bytes)
+}
+
+/// Rectangle d'une fenêtre à l'écran, en pixels physiques.
+fn window_rect(window: HWND) -> Result<RECT> {
+    unsafe {
+        let mut rect = RECT::default();
+        GetWindowRect(window, &mut rect)?;
+        Ok(rect)
+    }
+}
+
+/// Contenu d'une fenêtre dessiné dans un bitmap par Windows, sans passer par l'écran.
+unsafe fn print_window(window: HWND, context: HDC, flags: u32) -> bool {
+    type Fn = unsafe extern "system" fn(HWND, HDC, u32) -> BOOL;
+    let Ok(module) = GetModuleHandleW(w!("user32.dll")) else {
+        return false;
+    };
+    let Some(addr) = GetProcAddress(module, s!("PrintWindow")) else {
+        return false;
+    };
+    let call: Fn = std::mem::transmute(addr);
+    call(window, context, flags).as_bool()
+}
+
+unsafe fn window_pixels(window: HWND, area: &RECT) -> Option<Vec<u8>> {
+    let (w, h) = (area.right - area.left, area.bottom - area.top);
+    let screen = GetDC(None);
+    let context = CreateCompatibleDC(Some(screen));
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: w,
+            biHeight: -h,
+            biPlanes: 1,
+            biBitCount: 32,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut bits: *mut c_void = std::ptr::null_mut();
+    let result = CreateDIBSection(Some(context), &info, DIB_RGB_COLORS, &mut bits, None, 0)
+        .ok()
+        .and_then(|bitmap| {
+            let before = SelectObject(context, bitmap.into());
+            // PW_RENDERFULLCONTENT (2) : marche pour les applications modernes. PrintWindow
+            // n'est pas dans les fonctions Windows déjà compilées : on la demande à user32.
+            let drawn = print_window(window, context, 2);
+            let _ = GdiFlush();
+            let bytes = if drawn && !bits.is_null() {
+                Some(std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize).to_vec())
+            } else {
+                None
+            };
+            SelectObject(context, before);
+            let _ = DeleteObject(bitmap.into());
+            bytes
+        });
+    let _ = DeleteDC(context);
+    ReleaseDC(None, screen);
+    result
+}
+
+/// Capture JPEG d'une seule fenêtre, choisie par une partie de son titre.
+/// La vue mémorisée devient celle de cette fenêtre : les coordonnées suivantes
+/// sont celles de son image, comme pour une capture d'écran.
+pub fn window_picture(needle: &str) -> Outcome<(Vec<u8>, String)> {
+    let wanted = needle.trim();
+    if wanted.is_empty() {
+        return Err("Give part of the window title. See: fsplus help".into());
+    }
+    let lower = wanted.to_lowercase();
+    let list = windows();
+    // De la plus proche du premier plan à la plus lointaine ; une fenêtre réduite en dernier.
+    let mut found: Option<(HWND, String)> = None;
+    for (window, name) in &list {
+        if name.to_lowercase().contains(&lower) {
+            let minimized = unsafe { IsIconic(*window).as_bool() };
+            if !minimized {
+                found = Some((*window, name.clone()));
+                break;
+            }
+            if found.is_none() {
+                found = Some((*window, name.clone()));
+            }
+        }
+    }
+    let Some((window, name)) = found else {
+        let names: Vec<String> = list
+            .iter()
+            .take(12)
+            .map(|(_, title)| {
+                format!("\"{}\"", title.chars().take(60).collect::<String>())
+            })
+            .collect();
+        let names = if names.is_empty() {
+            "(none)".to_owned()
+        } else {
+            names.join(", ")
+        };
+        return Err(format!(
+            "No open window has \"{wanted}\" in its title. Open windows: {names}"
+        ));
+    };
+    let area = window_rect(window).map_err(|e| format!("The window cannot be located ({e})."))?;
+    if area.right - area.left < 8 || area.bottom - area.top < 8 {
+        return Err(format!("The window \"{name}\" is too small to capture."));
+    }
+    let drawn = unsafe { window_pixels(window, &area) };
+    let pixels = match drawn {
+        Some(bytes) if bytes.iter().any(|&b| b != 0) => bytes,
+        // Repli : la fenêtre est à l'écran, on découpe la capture de l'écran sur ses bornes.
+        _ => unsafe { pixels(&area) }
+            .map_err(|e| format!("The window \"{name}\" cannot be captured now ({e})."))?,
+    };
+    let view = View::new(area);
+    *VIEW.lock().unwrap_or_else(|e| e.into_inner()) = Some(view);
+    let picture = unsafe { encode(&view, &pixels) }
+        .map_err(|e| format!("Screenshot failed ({e})."))?;
+    Ok((picture, name))
 }
 
 pub fn title(window: HWND) -> String {
