@@ -48,7 +48,7 @@ Clique sur la pastille du modèle, dans la zone de saisie, et déplace le curseu
 
 ## Mode Work (alpha)
 
-Work, le sélecteur d'effort et **Demander** sont dans la [pré-version 0.3.0-alpha.6](https://github.com/extraopaa/fs-plus/releases/tag/v0.3.0-alpha.6), à installer à la main : le bouton de téléchargement mène encore à la 0.3.0-alpha.5.
+Work, le sélecteur d'effort et **Demander** sont dans la [pré-version 0.3.0-alpha.6](https://github.com/Tiplot/fs-plus/releases/tag/v0.3.0-alpha.6), à installer à la main : le bouton de téléchargement mène encore à la 0.3.0-alpha.5.
 
 > [!WARNING]
 > **Pas fini.** Des parties peuvent ne pas marcher. Travaille sur un projet sauvegardé, et relis ce que l'IA change.
