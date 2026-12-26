@@ -1,0 +1,229 @@
+:root { --lg-composer: 0px; --lg-light: 1; --lg-shadow: .3; --lg-radius: 26px; --lg-tint-side: 66%; --lg-tint-main: 70%; }
+html { background: transparent !important; }
+/* Teinte posée sur le flou en direct de Windows. */
+body {
+  background: color-mix(in srgb, var(--background) 38%, transparent) !important;
+}
+/* Grandes surfaces : elles laissent voir le verre. */
+.bg-background:not(.fixed, .absolute, .border, [role=dialog], [role=alertdialog]),
+.bg-sidebar { background-color: transparent !important; }
+[class*="bg-background/9"].sticky {
+  background-color: color-mix(in srgb, var(--background) 45%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.4) !important;
+}
+
+/* Les messages défilent sous la zone de saisie. */
+.flex-1:has(~ .app-composer-bar) { margin-bottom: calc(-1 * var(--lg-composer)); }
+.flex-1:has(~ .app-composer-bar) > .overflow-y-scroll { padding-bottom: var(--lg-composer); }
+.flex-1:has(~ .app-composer-bar) > .absolute:not(.inset-0) { margin-bottom: var(--lg-composer); }
+.app-composer-bar { background: transparent !important; pointer-events: none; }
+.app-composer-bar > * { pointer-events: auto; }
+
+/* Cartes et boutons encadrés */
+.bg-card { background-color: color-mix(in srgb, var(--card) 45%, transparent) !important; }
+.bg-background.border:not(.fixed, .absolute, [role=dialog], [role=alertdialog]) {
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+  border-color: color-mix(in srgb, var(--foreground) 14%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.bg-background.border:is(button, a):hover {
+  background-color: color-mix(in srgb, var(--foreground) 15%, transparent) !important;
+}
+
+/* Panneaux de verre */
+[data-lg][data-lg][data-lg][data-lg], [data-sidebar=sidebar] {
+  border-color: rgba(255, 255, 255, .16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 0 0 .5px rgba(255, 255, 255, .12),
+    inset 0 0 16px rgba(255, 255, 255, .05),
+    0 10px 30px rgba(0, 0, 0, .22) !important;
+}
+[data-lg=composer][data-lg][data-lg][data-lg] {
+  background-color: color-mix(in srgb, var(--card) 42%, transparent) !important;
+  border-radius: 24px !important;
+}
+[data-lg=floating][data-lg][data-lg][data-lg] {
+  background-color: color-mix(in srgb, var(--popover) 66%, transparent) !important;
+}
+[data-sidebar=sidebar] {
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent) !important;
+  margin: 8px;
+  width: calc(100% - 16px) !important;
+  height: calc(100% - 16px) !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+[data-collapsible=icon] [data-sidebar=sidebar] {
+  margin: 8px 0;
+  width: 100% !important;
+}
+[data-side], [data-side] > .fixed { border-color: transparent !important; }
+[data-sidebar=menu-button] { border-radius: 9px !important; }
+
+/* Hierarchie : barre laterale en verre, contenu calme et plus opaque. */
+main.bg-background.bg-background {
+  background-color: color-mix(in srgb, var(--background) 86%, transparent) !important;
+}
+.group\/sidebar-wrapper { --sidebar-width-icon: 64px !important; }
+[data-sidebar=sidebar], [data-collapsible=icon] [data-sidebar=sidebar] {
+  margin: 8px;
+  width: calc(100% - 16px) !important;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
+}
+[data-sidebar=sidebar], [data-lg][data-lg][data-lg][data-lg] {
+  border-color: color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+  box-shadow:
+    inset 0 0 0 .5px rgba(255, 255, 255, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 6px 20px rgba(0, 0, 0, .16) !important;
+}
+
+/* Accueil centre */
+.app-shell .max-w-3xl:has(> nav) > .text-xl { text-align: center; }
+
+/* Regular Glass : verre clair, sans flou ni teinte marquee, reflet de bord fin. */
+[data-sidebar=sidebar], [data-lg][data-lg][data-lg][data-lg] {
+  border-color: transparent !important;
+  box-shadow:
+    var(--lg-edge),
+    0 1px 14px rgba(0, 0, 0, var(--lg-shadow)) !important;
+}
+[data-lg=composer][data-lg][data-lg][data-lg] {
+  background-color: rgba(255, 255, 255, .03) !important;
+  border-radius: 40px !important;
+}
+/* Menus et fenetres : leger voile, sinon deux textes nets se superposent. */
+[data-lg=floating][data-lg][data-lg][data-lg] {
+  background-color: color-mix(in srgb, var(--popover) 50%, transparent) !important;
+}
+[data-lg=floating][role=dialog][data-lg][data-lg], [data-lg=floating][role=alertdialog][data-lg][data-lg] {
+  background-color: color-mix(in srgb, var(--popover) 66%, transparent) !important;
+}
+
+/* Toute l'app en verre : memes bords, meme relief, memes rayons partout. */
+:root {
+  --lg-edge:
+    inset 0 0 0 1px rgba(255, 255, 255, calc(.10 * var(--lg-light))),
+    inset 0 1px 1px rgba(255, 255, 255, calc(.14 * var(--lg-light))),
+    inset 0 0 5px rgba(255, 255, 255, calc(.06 * var(--lg-light)));
+}
+
+/* Contenu : panneau flottant, avec une lueur douce que le verre peut devier. */
+main.bg-background.bg-background {
+  margin: 8px 8px 8px 0;
+  height: calc(100svh - 16px);
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(70% 55% at 85% 0%, rgba(64, 120, 255, .16), transparent 70%),
+    radial-gradient(60% 50% at 10% 100%, rgba(140, 90, 255, .13), transparent 70%),
+    color-mix(in srgb, var(--background) 58%, transparent) !important;
+  box-shadow: var(--lg-edge), 0 1px 14px rgba(0, 0, 0, var(--lg-shadow));
+}
+main .h-svh, main .h-dvh, main .h-screen { height: calc(100svh - 16px) !important; }
+main .min-h-svh, main .min-h-dvh, main .min-h-screen { min-height: calc(100svh - 16px) !important; }
+#lg-controls { top: 8px; right: 8px; }
+#lg-controls [data-action=close] { border-top-right-radius: 18px; }
+html[data-maximized] #lg-controls { top: 0; right: 0; }
+
+/* Messages envoyes : verre teinte, la couleur du theme est conservee. */
+main .justify-end [class*="group-[.is-user]"].w-fit.rounded-2xl {
+  border-radius: 20px !important;
+  background-image: linear-gradient(rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 60%) !important;
+  box-shadow: var(--lg-edge), 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+/* Boutons ronds, pastilles et apercus */
+main [class*="bg-background/7"] {
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lg-edge);
+}
+main a[class*="bg-background/7"]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 16%, transparent) !important;
+}
+[class*="bg-card/9"] {
+  background-color: color-mix(in srgb, var(--card) 62%, transparent) !important;
+  border-color: transparent !important;
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: var(--lg-edge), 0 8px 24px rgba(0, 0, 0, .28) !important;
+}
+main .bg-card, main pre { border-color: transparent !important; box-shadow: var(--lg-edge); }
+main pre { border-radius: 14px; }
+
+/* Barre laterale : selection en relief */
+[data-sidebar=menu-button] { transition: background-color .15s; }
+[data-sidebar=menu-button][data-active=true] {
+  background-color: color-mix(in srgb, var(--foreground) 11%, transparent) !important;
+  box-shadow: var(--lg-edge);
+}
+
+/* Zone de saisie : bandeau d'information fondu dans le verre */
+[data-lg=composer] > aside {
+  padding-inline: 24px !important;
+  border-color: rgba(255, 255, 255, .07) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+
+/* Regular Glass partout : le fond d'ecran est dans la page, les panneaux le refractent. */
+#lg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
+.lg-plate {
+  position: fixed;
+  z-index: -1;
+  display: none;
+  pointer-events: none;
+  border-radius: var(--lg-radius);
+}
+html[data-lg-photo] .lg-plate { display: block; }
+.lg-plate { overflow: hidden; box-shadow: 0 1px 14px rgba(0, 0, 0, var(--lg-shadow)); }
+.lg-plate canvas { display: block; width: 100%; height: 100%; }
+.lg-plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--lg-edge); }
+#lg-plate-side::after { background-color: color-mix(in srgb, var(--background) var(--lg-tint-side), transparent); }
+#lg-plate-main::after { background-color: color-mix(in srgb, var(--background) var(--lg-tint-main), transparent); }
+html[data-lg-photo] main.bg-background.bg-background,
+html[data-lg-photo] [data-side] [data-sidebar=sidebar] {
+  border-radius: var(--lg-radius) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-lg-photo] #lg-controls [data-action=close] { border-top-right-radius: var(--lg-radius); }
+html[data-lg-photo][data-maximized] #lg-controls [data-action=close] { border-top-right-radius: 0; }
+[data-lg=bubble][data-lg][data-lg][data-lg] {
+  background-color: rgba(0, 108, 255, .72) !important;
+}
+
+/* Texte discret renforce : il doit rester lisible sur la photo, dans tous les themes. */
+html[data-lg-photo] { --lg-muted: var(--muted-foreground); }
+html[data-lg-photo] body {
+  --muted-foreground: color-mix(in srgb, var(--lg-muted) 55%, var(--foreground));
+  --color-muted-foreground: var(--muted-foreground);
+}
+
+/* Fond en direct : la refraction est dessinee par l'application, sous la page. */
+html[data-lg-live] body { background: transparent !important; }
+html[data-lg-live] .lg-plate canvas { display: none; }
+
+/* Apparence automatique : liste deroulante dans les reglages du verre. */
+.lg-auto { margin-top: 14px; max-width: 280px; }
+.lg-auto select {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+  cursor: pointer;
+}
+.lg-auto select option { color: #111; background: #fff; }
+
+/* Onglet Contrôle du PC : le contenu de la section en cours est caché pendant qu'il est ouvert. */
+[data-fs-hidden] { display: none !important; }
