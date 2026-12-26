@@ -3,6 +3,8 @@
   if (window.top !== window || !window.chrome?.webview || window.__fsPlus) return;
   window.__fsPlus = true;
   /*PC*/
+  /*EFFORT*/
+  /*QUOTE*/
   /*MODULE*/
   // La page interdit le WebAssembly. Le module est déjà converti en JavaScript :
   // ce remplaçant, visible ici seulement, le donne au chargeur de wasm-bindgen.
