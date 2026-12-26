@@ -5,14 +5,17 @@
 //! branche l'addon sur la page. L'application n'est jamais modifiée. En cas
 //! d'erreur, elle continue de fonctionner sans l'addon.
 
+mod browse;
 mod control;
 mod guard;
 mod hook;
 mod live;
 mod log;
 mod proxy;
+mod terminal;
 mod update;
 mod window;
+mod work;
 
 use windows::core::BOOL;
 use windows::Win32::Foundation::HMODULE;

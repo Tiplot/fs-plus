@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
+  <b><a href="https://github.com/extraopaa/fs-plus/releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe">⬇️ Télécharger FS-Plus-Setup.exe</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -17,15 +17,13 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 
 ## Ce qu'il ajoute
 
-> [!NOTE]
-> Le sélecteur d'effort, le bouton **Demander**, le nouveau curseur de l'IA, le nouveau bandeau et la vitesse des gestes sont dans le code, mais pas dans l'installateur 0.3.0-alpha.5 à télécharger. Pour les essayer, [compile l'addon](CONTRIBUTING.md).
-
 | | |
 |---|---|
 | 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Six styles (Regular, Frosted, Dome, Clair, Océan, Discret), 11 réglages et une apparence automatique (suivre Windows ou la nuit). |
 | 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Elle peut cliquer par nom, attendre un élément, lire le texte d'une fenêtre ou ne voir qu'une seule fenêtre. Un bandeau avec **Arrêter** suit le travail, la vitesse des gestes se règle, et une option demande ton accord avant chaque clic. Désactivé par défaut. |
 | 🧠 **Effort de raisonnement** | Dans la zone de saisie, une pastille remplace le sélecteur de modèle : un curseur à six crans (Aucun à Très élevé), avec le choix du modèle juste à côté. |
 | 💬 **Demander** | Surligne un passage d'une réponse, puis clique sur **Demander** : il est cité dans la zone de saisie. Rien n'est envoyé avant que tu l'envoies. |
+| 🛠️ **Work** *(alpha, pas fini)* | Un espace pour travailler sur un projet avec l'IA : agents, fichiers, changements, navigateur et terminal. [Voir le détail](#mode-work-alpha). |
 | 🔗 **Styles à partager** | Ton réglage et ton thème tiennent dans un code : envoie-le, l'autre le colle. |
 | 📌 **Premier plan** | Une épingle garde l'application au-dessus des autres fenêtres. |
 | ⌨️ **Raccourci global** | `Ctrl+Alt+F` montre ou cache l'application depuis n'importe où (à activer dans les réglages). |
@@ -34,7 +32,7 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 ## Installer
 
 1. Installe d'abord **FranceStudent IA**. Si tu as encore **FranceStudent GPT**, son ancien nom, mets-la à jour.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe) et lance-le.
+2. Télécharge [**FS-Plus-Setup.exe**](https://github.com/extraopaa/fs-plus/releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
@@ -47,6 +45,40 @@ Clique sur la pastille du modèle, dans la zone de saisie, et déplace le curseu
 
 - **Modèles Claude :** l'effort est **simulé**. Une consigne est ajoutée à la fin de ton message, visible dans la conversation (**Moyen** n'ajoute rien). Le choix reste sur ton PC.
 - **Autres modèles :** la pastille modifie le réglage d'effort GPT de ton compte France Student.
+
+## Mode Work (alpha)
+
+Work, le sélecteur d'effort et **Demander** sont dans la [pré-version 0.3.0-alpha.6](https://github.com/extraopaa/fs-plus/releases/tag/v0.3.0-alpha.6), à installer à la main : le bouton de téléchargement mène encore à la 0.3.0-alpha.5.
+
+> [!WARNING]
+> **Pas fini.** Des parties peuvent ne pas marcher. Travaille sur un projet sauvegardé, et relis ce que l'IA change.
+
+Choisis **Work** en haut de la fenêtre, puis ton dossier de projet. C'est toujours toi qui envoies les messages.
+
+Mode apporté par [yonkyo-aburame](https://github.com/yonkyo-aburame/fs-plus).
+
+### Ce que Work ajoute
+
+| | |
+|---|---|
+| 📝 **Changes** | Les fichiers modifiés depuis le dernier commit, avec les lignes ajoutées et retirées. Un clic montre le détail. Sans Git, seules les modifications de l'IA sont listées. |
+| 📁 **Files** | L'arborescence du projet et la lecture des fichiers. |
+| 🌐 **Browse** | Un navigateur intégré, avec un profil séparé de FranceStudent. Les agents Build et Testeur peuvent y ouvrir une page, la lire, cliquer et écrire, sauf dans les mots de passe. |
+| ⌨️ **Terminal** | Une invite de commandes sous le chat, dans le dossier du projet. Elle est à toi : l'IA n'y écrit pas. |
+| 🤖 **Agents** | Plan, Build, Équipe, Codeur, Reviewer et Testeur. Les outils interdits à un agent sont bloqués. |
+| ↶ **Actions** | Tout ce que l'IA a fait, avec **Annuler** pour ses modifications de fichiers et **Stop** pour l'arrêter. |
+| 💬 **Saisie** | Les commandes `/`, les fichiers avec `@`, le choix du dossier et des onglets de conversation. |
+
+### Où ça en est
+
+- **Essayé dans l'application :** créer puis modifier un fichier avec Build, et ouvrir une page dans Browse.
+- **Pas encore confirmé dans l'application :** le reste de Browse, Changes, Files, Terminal, Équipe, Annuler, Stop, les
+  onglets et le choix du dossier.
+- **Limites connues :**
+  - Files ne permet pas encore de modifier un fichier.
+  - Le terminal n'affiche ni les couleurs ni les programmes plein écran, et `Ctrl+C` n'y marche pas :
+    **Relancer** arrête la commande.
+  - En Équipe, une seule IA prend les rôles l'un après l'autre.
 
 ## Laisser l'IA contrôler le PC
 
@@ -126,6 +158,24 @@ graphique, elles ne sont ni enregistrées ni envoyées. Si tu coupes Liquid Glas
 
 Après trois démarrages ratés, FS Plus se désactive tout seul. Tu peux aussi le désinstaller avec
 `FS-Plus-Setup.exe`, puis [signaler le problème](../../issues/new/choose).
+</details>
+
+<details>
+<summary><b>Que voit l'IA dans le navigateur de Work ?</b></summary><br>
+
+Quand elle utilise Browse, le texte de la page ouverte part dans la conversation, donc à France Student et
+au fournisseur du modèle. Si tu es connecté à un site, elle voit ce que la page affiche. N'y laisse rien de
+privé ouvert. Une page peut aussi contenir un texte écrit pour tromper l'IA : surveille ce qu'elle fait.
+</details>
+
+<details>
+<summary><b>Que garde le mode Work sur mon PC ?</b></summary><br>
+
+Les 100 dernières actions de l'IA (commandes, extraits de fichiers et résultats), dans les données de
+l'application : le bouton **Effacer** les retire. Pour pouvoir annuler, il garde aussi l'ancienne version
+des 200 derniers fichiers modifiés, dans `%LOCALAPPDATA%\FS Plus\work`. Work ajoute une courte consigne à
+ton message quand tu changes d'agent. Le navigateur garde ses cookies dans son propre profil. Annuler ne concerne que les outils de
+fichiers : ce qu'une commande a changé n'est pas annulé.
 </details>
 
 ## Participer
