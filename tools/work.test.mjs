@@ -77,6 +77,22 @@ test('Équipe : les droits suivent le rôle, remis à zéro à chaque message', 
   assert.equal(await call('run_command', 'dir'), true);
 });
 
+test('le navigateur suit les droits et n\'atteint jamais le terminal du PC', async () => {
+  const call = async (agent, command) => {
+    const { sent, post } = load(agent);
+    const answer = await (await post(IPC, { name: 'run_command', arguments: { command } })).json();
+    assert.equal(sent.length, 0);
+    return answer;
+  };
+  assert.equal((await call('plan', 'fswork browse help')).isError, true);
+  assert.equal((await call('codeur', 'fswork browse help')).isError, true);
+  assert.match((await call('build', 'fswork browse help')).output, /fswork browse open/);
+  // Une commande ajoutée derrière ou une adresse de fichier ne fait qu'afficher l'aide.
+  for (const command of ['read && dir', 'open file:///C:/', 'open https://a.fr & dir', 'click 1; dir']) {
+    assert.match((await call('build', `fswork browse ${command}`)).output, /Commands:/);
+  }
+});
+
 test('Build transmet la demande sans la changer', async () => {
   const { sent, post } = load('build');
   const call = { name: 'edit_file', arguments: { path: 'a', old_text: 'x', new_text: 'y' } };

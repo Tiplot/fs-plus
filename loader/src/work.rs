@@ -49,11 +49,16 @@ pub fn run(message: &str) {
             Ok(value) => json!({ "id": request["id"], "ok": true, "value": value }),
             Err(error) => json!({ "id": request["id"], "ok": false, "error": error }),
         };
-        if let Ok(mut answers) = ANSWERS.lock() {
-            answers.push(answer.to_string());
-        }
-        crate::window::pc_answered();
+        push(answer);
     });
+}
+
+/// Confie un message au fil de la fenêtre.
+pub fn push(answer: Value) {
+    if let Ok(mut answers) = ANSWERS.lock() {
+        answers.push(answer.to_string());
+    }
+    crate::window::pc_answered();
 }
 
 pub fn answers() -> Vec<String> {
@@ -71,7 +76,15 @@ fn perform(request: &Value) -> Outcome<Value> {
         "before" => before(text("path")),
         "after" => after(text("snap")),
         "undo" => undo(text("snap")),
-        "git" => git(),
+        "read" => read(text("path")),
+        "changes" => changes(),
+        "diff" => diff(text("path")),
+        "term_start" => crate::terminal::start(&workspace()?).map(|_| Value::Null),
+        "term_write" => crate::terminal::write(text("text")).map(|_| Value::Null),
+        "term_stop" => {
+            crate::terminal::stop();
+            Ok(Value::Null)
+        }
         "interrupt" => Ok(json!(interrupt())),
         _ => Err("Demande inconnue.".into()),
     }
@@ -277,27 +290,104 @@ fn prune() {
 }
 
 /// Lecture seule, sans lancer les programmes qu'un dépôt peut déclarer dans ses réglages.
-fn git() -> Outcome<Value> {
-    let folder = workspace()?;
-    let ask = |args: &[&str]| -> Outcome<String> {
-        let output = Command::new("git")
-            .args(["-c", "core.fsmonitor=false", "--no-optional-locks"])
-            .args(args)
-            .current_dir(&folder)
-            .creation_flags(NO_WINDOW)
-            .output()
-            .map_err(|_| "Git n'est pas installé.")?;
-        if output.status.success() {
-            let text = String::from_utf8_lossy(&output.stdout);
-            Ok(text.chars().take(SHOWN).collect())
-        } else {
-            Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
-        }
-    };
-    let status = ask(&["status", "--short", "--branch"])?;
+fn ask(args: &[&str]) -> Outcome<String> {
+    let output = Command::new("git")
+        .args(["-c", "core.fsmonitor=false", "--no-optional-locks"])
+        .arg("--literal-pathspecs")
+        .args(args)
+        .current_dir(workspace()?)
+        .creation_flags(NO_WINDOW)
+        .output()
+        .map_err(|_| "Git n'est pas installé.")?;
+    if output.status.success() {
+        let text = String::from_utf8_lossy(&output.stdout);
+        Ok(text.chars().take(SHOWN).collect())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+    }
+}
+
+/// Texte d'un fichier du projet. `null` s'il est trop gros ou si ce n'est pas du texte.
+fn read(path: &str) -> Outcome<Value> {
+    let file = inside(path)?;
+    if fs::metadata(&file).map_err(failed)?.len() > SHOWN as u64 {
+        return Ok(Value::Null);
+    }
+    let bytes = fs::read(file).map_err(failed)?;
+    let text = String::from_utf8(bytes).ok().filter(|t| !t.contains('\0'));
+    Ok(json!(text))
+}
+
+/// Fichiers modifiés depuis le dernier commit, avec les lignes ajoutées et retirées.
+fn changes() -> Outcome<Value> {
+    let status = ask(&[
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--no-renames",
+        "--untracked-files=all",
+        "--",
+        ".",
+    ])?;
+    let prefix = ask(&["rev-parse", "--show-prefix"])?;
+    let prefix = prefix.trim_end_matches(['\r', '\n']);
     // Un dépôt sans commit n'a pas encore de HEAD.
-    let diff = ask(&["diff", "--no-ext-diff", "--no-textconv", "HEAD"]).unwrap_or_default();
-    Ok(json!({ "status": status, "diff": diff }))
+    let counts = ask(&[
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--relative",
+        "--numstat",
+        "-z",
+        "HEAD",
+        "--",
+        ".",
+    ])
+    .unwrap_or_default();
+    let mut found = Vec::new();
+    for line in status.split('\0') {
+        let (Some(state), Some(path)) = (line.get(..2), line.get(3..)) else {
+            continue;
+        };
+        let path = path.strip_prefix(prefix).unwrap_or(path);
+        let count = counts.split('\0').find_map(|c| {
+            let mut parts = c.splitn(3, '\t');
+            let (added, removed) = (parts.next()?, parts.next()?);
+            (parts.next()? == path)
+                .then(|| (added.parse::<usize>().ok(), removed.parse::<usize>().ok()))
+        });
+        // Un nouveau fichier n'est pas encore compté par Git.
+        let (added, removed) = count.unwrap_or_else(|| {
+            let text = read(path).unwrap_or_default();
+            (text.as_str().map(|t| t.lines().count()), Some(0))
+        });
+        let state = state.trim().chars().next().unwrap_or('M');
+        let state = if state == '?' { 'U' } else { state };
+        found.push(json!({
+            "path": path, "state": state.to_string(), "added": added, "removed": removed,
+        }));
+    }
+    Ok(json!(found))
+}
+
+/// Changements d'un seul fichier. Un nouveau fichier est montré en entier.
+fn diff(path: &str) -> Outcome<Value> {
+    inside(path)?;
+    let text = ask(&[
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "HEAD",
+        "--",
+        path,
+    ])
+    .unwrap_or_default();
+    if text.is_empty() {
+        return Ok(json!({ "new": read(path)? }));
+    }
+    Ok(json!({ "diff": text }))
 }
 
 /// Arrête les terminaux lancés par l'application, avec leurs programmes.
@@ -314,6 +404,7 @@ fn interrupt() -> usize {
 
 fn shells() -> Vec<u32> {
     let mut found = Vec::new();
+    let terminal = crate::terminal::id();
     unsafe {
         let Ok(list) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return found;
@@ -324,7 +415,9 @@ fn shells() -> Vec<u32> {
         };
         let mut more = Process32FirstW(list, &mut entry).is_ok();
         while more {
-            if entry.th32ParentProcessID == std::process::id() {
+            if entry.th32ParentProcessID == std::process::id()
+                && Some(entry.th32ProcessID) != terminal
+            {
                 let name = String::from_utf16_lossy(&entry.szExeFile).to_lowercase();
                 let name = name.trim_end_matches('\0');
                 if ["cmd.exe", "powershell.exe", "pwsh.exe"].contains(&name) {

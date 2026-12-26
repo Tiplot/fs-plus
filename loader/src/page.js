@@ -3,6 +3,7 @@
   if (window.top !== window || !window.chrome?.webview || window.__fsPlus) return;
   window.__fsPlus = true;
   /*PC*/
+  /*PANEL*/
   /*WORK*/
   /*MODULE*/
   // La page interdit le WebAssembly. Le module est déjà converti en JavaScript :

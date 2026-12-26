@@ -20,6 +20,9 @@ dans les fichiers du compte et la joint au résultat. Aucun port n'est ouvert.
 `loader/src/work.js` observe les outils de l'application, applique les droits de l'agent choisi et affiche
 les actions. En Équipe, l'IA change de rôle avec `fswork role …`, traité dans la page et jamais lancé sur le
 PC. `loader/src/work.rs` lit le dossier de travail, garde les anciennes versions et lit l'état Git.
+`loader/src/panel.js` dessine le panneau et le terminal. `loader/src/browse.rs` ouvre une seconde page
+WebView2, avec son propre profil ; l'IA l'utilise avec `fswork browse …`, aussi traité dans la page.
+`loader/src/terminal.rs` lance l'invite de commandes de la personne.
 Tests : `node --test tools/work.test.mjs`, puis `cargo test --manifest-path loader/Cargo.toml work`.
 
 Journal technique : `%LOCALAPPDATA%\FS Plus\fs-plus.log`.

@@ -22,6 +22,7 @@ const ORIGINS: [&str; 2] = ["http://tauri.localhost/", "https://tauri.localhost/
 const NO_BORDER: u32 = 0xFFFF_FFFE;
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
+static PARENT: AtomicIsize = AtomicIsize::new(0);
 
 /// Raccourci global Ctrl+Alt+F : montrer ou cacher l'application.
 const HOTKEY_ID: i32 = 1;
@@ -99,6 +100,16 @@ pub fn handle() -> HWND {
     HWND(WINDOW.load(Relaxed) as *mut _)
 }
 
+/// Fenêtre qui contient la page.
+pub fn parent() -> HWND {
+    HWND(PARENT.load(Relaxed) as *mut _)
+}
+
+/// Page de l'application, seulement depuis le fil de la fenêtre.
+pub fn page() -> Option<ICoreWebView2> {
+    VIEW.with(|v| v.borrow().clone())
+}
+
 fn tell(message: u32) {
     if !handle().is_invalid() {
         let _ = unsafe { PostMessageW(Some(handle()), message, WPARAM(0), LPARAM(0)) };
@@ -135,6 +146,7 @@ pub unsafe fn attach(controller: &ICoreWebView2Controller, parent: HWND) -> Resu
 
     let handle = window.0 as isize;
     WINDOW.store(handle, Relaxed);
+    PARENT.store(parent.0 as isize, Relaxed);
     let mut token = 0;
     view.add_WebMessageReceived(
         &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
@@ -167,7 +179,7 @@ pub unsafe fn attach(controller: &ICoreWebView2Controller, parent: HWND) -> Resu
     Ok(())
 }
 
-fn send(name: &str, value: &str) {
+pub fn send(name: &str, value: &str) {
     VIEW.with(|v| {
         if let Some(view) = v.borrow().as_ref() {
             let _ = unsafe {
@@ -219,6 +231,7 @@ unsafe fn receive(window: HWND, name: &str, value: &str) {
         }
         "pc" => crate::control::run(value),
         "work" => crate::work::run(value),
+        "browse" => crate::browse::run(value),
         "control" => match value {
             "on" => crate::control::ask(window),
             "off" => crate::control::stop("off"),

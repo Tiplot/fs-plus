@@ -46,10 +46,39 @@ fn undo_is_safe() {
     undo(&id(&new)).unwrap();
     assert!(!project.join("sous/b.txt").exists());
 
+    // Lecture d'un fichier et changements vus par Git.
+    assert_eq!(read("a.txt").unwrap(), "bonjour\r\n");
+    assert!(read("../secret.txt").is_err());
+    assert!(diff("../secret.txt").is_err());
+    ask(&["init", "-q"]).unwrap();
+    ask(&["add", "a.txt"]).unwrap();
+    let who = ["-c", "user.name=t", "-c", "user.email=t@t"];
+    ask(&[&who[..], &["commit", "-q", "-m", "t"]].concat()).unwrap();
+    fs::write(&file, "bonjour\r\nligne\r\n").unwrap();
+    fs::write(project.join("été.txt"), "1\n2\n").unwrap();
+    assert_eq!(
+        changes().unwrap(),
+        json!([
+            { "path": "a.txt", "state": "M", "added": 1, "removed": 0 },
+            { "path": "été.txt", "state": "U", "added": 2, "removed": 0 },
+        ])
+    );
+    assert!(diff("a.txt").unwrap()["diff"]
+        .as_str()
+        .unwrap()
+        .contains("+ligne"));
+    assert_eq!(diff("été.txt").unwrap()["new"], "1\n2\n");
+
+    // Un accent coupé en deux attend la suite.
+    let mut bytes = vec![b'a', 0xC3];
+    assert_eq!(crate::terminal::decode(&mut bytes), "a");
+    bytes.push(0xA9);
+    assert_eq!(crate::terminal::decode(&mut bytes), "é");
+
     // Rien hors du dossier de travail.
     assert!(before("../secret.txt").is_err());
     assert!(before(&base.join("secret.txt").to_string_lossy()).is_err());
     assert!(undo("../../secret").is_err());
 
-    fs::remove_dir_all(&base).unwrap();
+    let _ = fs::remove_dir_all(&base);
 }
