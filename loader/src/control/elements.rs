@@ -2,14 +2,17 @@
 //! Leur position exacte évite à l'IA de viser à l'œil.
 
 use super::desk::{self, View};
+use super::Outcome;
 use windows::core::{Interface, Result};
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::*;
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 const MAX: usize = 150;
+/// Longueur maximale du texte renvoyé par `read`.
+const TEXT_MAX: usize = 8_000;
 const KINDS: [(UIA_CONTROLTYPE_ID, &str); 14] = [
     (UIA_ButtonControlTypeId, "button"),
     (UIA_SplitButtonControlTypeId, "button"),
@@ -27,17 +30,199 @@ const KINDS: [(UIA_CONTROLTYPE_ID, &str); 14] = [
     (UIA_SliderControlTypeId, "slider"),
 ];
 
-pub fn list(view: &View) -> std::result::Result<String, String> {
-    let found = unsafe { read(view) }.map_err(|e| format!("This window cannot be read ({e})."))?;
-    Ok(if found.is_empty() {
-        "Nothing readable in this window: use the screenshot.".into()
-    } else {
-        found.join("\n")
-    })
+/// Un bouton, champ ou lien lisible de la fenêtre active.
+#[derive(Clone)]
+pub struct Found {
+    pub kind: &'static str,
+    pub name: String,
+    pub point: POINT,
+    pub enabled: bool,
 }
 
-unsafe fn read(view: &View) -> Result<Vec<String>> {
-    let window = GetForegroundWindow();
+/// Minuscules sans accents, pour comparer des libellés.
+pub fn fold(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars().flat_map(char::to_lowercase) {
+        let plain = match c {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => "a",
+            'æ' => "ae",
+            'ç' => "c",
+            'è' | 'é' | 'ê' | 'ë' => "e",
+            'ì' | 'í' | 'î' | 'ï' => "i",
+            'ñ' => "n",
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => "o",
+            'œ' => "oe",
+            'ù' | 'ú' | 'û' | 'ü' => "u",
+            'ý' | 'ÿ' => "y",
+            _ => {
+                out.push(c);
+                continue;
+            }
+        };
+        out.push_str(plain);
+    }
+    out
+}
+
+pub fn list(view: &View) -> std::result::Result<String, String> {
+    let window = unsafe { GetForegroundWindow() };
+    let found =
+        unsafe { collect(window) }.map_err(|e| format!("This window cannot be read ({e})."))?;
+    let mut lines = vec![format!("Window: {}", desk::title(window))];
+    for item in &found {
+        let Some((x, y)) = view.inside(item.point) else {
+            continue;
+        };
+        if lines.len() > MAX {
+            lines.push("… more elements not listed".into());
+            break;
+        }
+        lines.push(format!("{}{}", short(item, Some((x, y))), disabled(item)));
+    }
+    if lines.len() == 1 {
+        return Ok("Nothing readable in this window: use the screenshot.".into());
+    }
+    Ok(lines.join("\n"))
+}
+
+fn disabled(item: &Found) -> &'static str {
+    if item.enabled {
+        ""
+    } else {
+        " (disabled)"
+    }
+}
+
+fn short(item: &Found, at: Option<(i32, i32)>) -> String {
+    match at {
+        Some((x, y)) => format!("{} \"{}\" ({x}, {y})", item.kind, item.name),
+        None => format!("{} \"{}\" ({}, {})", item.kind, item.name, item.point.x, item.point.y),
+    }
+}
+
+/// Cherche un élément de la fenêtre active par son libellé, sans tenir compte de la casse
+/// ni des accents. Une erreur claire dit si rien ne correspond ou si plusieurs éléments
+/// correspondent.
+pub fn find(label: &str, kind: Option<&str>) -> Outcome<Found> {
+    let query = fold(label.trim());
+    if query.is_empty() {
+        return Err("Give the name of an element. See: fsplus elements".into());
+    }
+    let window = unsafe { GetForegroundWindow() };
+    let all =
+        unsafe { collect(window) }.map_err(|e| format!("This window cannot be read ({e})."))?;
+    let wanted = kind.map(str::to_lowercase);
+    let pool: Vec<&Found> = all
+        .iter()
+        .filter(|e| wanted.as_deref().is_none_or(|k| e.kind == k))
+        .filter(|e| !fold(&e.name).trim().is_empty())
+        .collect();
+    let tiers: [fn(&str, &str) -> bool; 3] = [
+        |name, query| name == query,
+        |name, query| name.starts_with(query),
+        |name, query| name.contains(query),
+    ];
+    for test in tiers {
+        let hits: Vec<&Found> = pool
+            .iter()
+            .copied()
+            .filter(|e| test(fold(&e.name).trim(), &query))
+            .collect();
+        match hits.len() {
+            0 => continue,
+            1 => {
+                let found = hits[0];
+                if !found.enabled {
+                    return Err(format!(
+                        "The {} \"{}\" is disabled.",
+                        found.kind, found.name
+                    ));
+                }
+                return Ok(found.clone());
+            }
+            _ => return Err(several(label, &hits)),
+        }
+    }
+    Err(none(label, wanted.as_deref(), &pool, &desk::title(window)))
+}
+
+fn several(label: &str, hits: &[&Found]) -> String {
+    let mut list: Vec<String> = hits
+        .iter()
+        .take(8)
+        .map(|e| format!("{}{}", short(e, None), disabled(e)))
+        .collect();
+    if hits.len() > 8 {
+        list.push(format!("… and {} more", hits.len() - 8));
+    }
+    format!(
+        "Several elements match \"{label}\": {}. Use a longer name, or click by position with fsplus elements and click x y.",
+        list.join(", ")
+    )
+}
+
+fn none(label: &str, kind: Option<&str>, pool: &[&Found], title: &str) -> String {
+    let what = match kind {
+        Some(k) => format!("No {k}"),
+        None => "No element".to_string(),
+    };
+    if pool.is_empty() {
+        return format!(
+            "{what} is readable in the active window \"{title}\": use the screenshot."
+        );
+    }
+    let mut names: Vec<String> = pool
+        .iter()
+        .take(8)
+        .map(|e| format!("{}{}", short(e, None), disabled(e)))
+        .collect();
+    if pool.len() > 8 {
+        names.push(format!("… and {} more", pool.len() - 8));
+    }
+    format!(
+        "{what} matches \"{label}\" in the active window. Readable: {}. See: fsplus elements.",
+        names.join(", ")
+    )
+}
+
+/// Un libellé lisible de la fenêtre active contient-il ce texte ? Pour `waitfor`.
+pub fn appears(label: &str) -> Option<String> {
+    let needle = fold(label.trim());
+    if needle.is_empty() {
+        return None;
+    }
+    let window = unsafe { GetForegroundWindow() };
+    let all = unsafe { collect(window) }.ok()?;
+    all.into_iter()
+        .find(|e| fold(&e.name).contains(&needle))
+        .map(|e| format!("{} \"{}\"", e.kind, e.name))
+}
+
+/// Texte visible de la fenêtre active, pour `fsplus read`.
+pub fn text() -> Outcome<String> {
+    let window = unsafe { GetForegroundWindow() };
+    let title = desk::title(window);
+    let parts =
+        unsafe { texts(window) }.map_err(|e| format!("This window cannot be read ({e})."))?;
+    let joined = parts.join("\n").trim().to_string();
+    if joined.is_empty() {
+        return Ok(format!(
+            "Window: {title}\nNothing readable in this window: use the screenshot."
+        ));
+    }
+    let chars: Vec<char> = joined.chars().collect();
+    let body = if chars.len() > TEXT_MAX {
+        format!(
+            "{}\n[text cut at {TEXT_MAX} characters]",
+            chars[..TEXT_MAX].iter().collect::<String>()
+        )
+    } else {
+        joined
+    };
+    Ok(format!("Window: {title}\n{body}"))
+}
+
+unsafe fn collect(window: HWND) -> Result<Vec<Found>> {
     let service: IUIAutomation = CoCreateInstance(&CUIAutomation8, None, CLSCTX_ALL)?;
     if let Ok(service) = service.cast::<IUIAutomation2>() {
         // Une application bloquée ne doit pas bloquer l'IA.
@@ -59,25 +244,17 @@ unsafe fn read(view: &View) -> Result<Vec<String>> {
         &shown,
         &cache,
     )?;
-    let mut lines = vec![format!("Window: {}", desk::title(window))];
+    let mut found = Vec::new();
     for i in 0..all.Length()? {
         // Un élément peut disparaître pendant la lecture.
-        if let Ok(Some(line)) = describe(&all.GetElement(i)?, view) {
-            lines.push(line);
-        }
-        if lines.len() > MAX {
-            lines.push("… more elements not listed".into());
-            break;
+        if let Ok(Some(item)) = describe(&all.GetElement(i)?) {
+            found.push(item);
         }
     }
-    if lines.len() == 1 {
-        lines.clear();
-    }
-    Ok(lines)
+    Ok(found)
 }
 
-/// `bouton "Nom" (x, y)`, ou rien si l'élément n'est pas utile.
-unsafe fn describe(element: &IUIAutomationElement, view: &View) -> Result<Option<String>> {
+unsafe fn describe(element: &IUIAutomationElement) -> Result<Option<Found>> {
     let kind = element.CachedControlType()?;
     let Some((_, kind)) = KINDS.iter().find(|(k, _)| *k == kind) else {
         return Ok(None);
@@ -85,19 +262,87 @@ unsafe fn describe(element: &IUIAutomationElement, view: &View) -> Result<Option
     let name = element.CachedName().map(|n| n.to_string());
     let name: String = name.unwrap_or_default().chars().take(80).collect();
     let r = element.CachedBoundingRectangle()?;
-    if r.right <= r.left || (name.trim().is_empty() && *kind != "field") {
+    if r.right <= r.left || r.bottom <= r.top || (name.trim().is_empty() && *kind != "field") {
         return Ok(None);
     }
-    let middle = POINT {
-        x: (r.left + r.right) / 2,
-        y: (r.top + r.bottom) / 2,
-    };
-    let off = if element.CachedIsEnabled()?.as_bool() {
-        ""
-    } else {
-        " (disabled)"
-    };
-    Ok(view
-        .inside(middle)
-        .map(|(x, y)| format!("{kind} \"{}\" ({x}, {y}){off}", name.trim())))
+    Ok(Some(Found {
+        kind,
+        name: name.trim().to_string(),
+        point: POINT {
+            x: (r.left + r.right) / 2,
+            y: (r.top + r.bottom) / 2,
+        },
+        enabled: element.CachedIsEnabled()?.as_bool(),
+    }))
+}
+
+/// Texte porté par la fenêtre elle-même (documents, pages web).
+unsafe fn texts(window: HWND) -> Result<Vec<String>> {
+    let service: IUIAutomation = CoCreateInstance(&CUIAutomation8, None, CLSCTX_ALL)?;
+    if let Ok(service) = service.cast::<IUIAutomation2>() {
+        let _ = service.SetTransactionTimeout(8_000);
+    }
+    let root = service.ElementFromHandle(window)?;
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(found) = pattern_text(&root) {
+        let found = found.trim().to_string();
+        if !found.is_empty() {
+            parts.push(found);
+        }
+    }
+    if parts.is_empty() {
+        // Documents et champs de la fenêtre : leur texte est porté par chaque contrôle.
+        let cache = service.CreateCacheRequest()?;
+        cache.AddProperty(UIA_ControlTypePropertyId)?;
+        let shown =
+            service.CreatePropertyCondition(UIA_IsOffscreenPropertyId, &VARIANT::from(false))?;
+        let all = root.FindAllBuildCache(TreeScope_Descendants, &shown, &cache)?;
+        for i in 0..all.Length()? {
+            let Ok(element) = all.GetElement(i) else {
+                continue;
+            };
+            let Ok(kind) = element.CachedControlType() else {
+                continue;
+            };
+            if kind != UIA_DocumentControlTypeId && kind != UIA_EditControlTypeId {
+                continue;
+            }
+            let text = pattern_text(&element).or_else(|| value_text(&element));
+            if let Some(found) = text {
+                let found = found.trim().to_string();
+                if !found.is_empty() && !parts.contains(&found) {
+                    parts.push(found);
+                }
+            }
+            if parts.len() >= 40 {
+                break;
+            }
+        }
+    }
+    Ok(parts)
+}
+
+unsafe fn pattern_text(element: &IUIAutomationElement) -> Option<String> {
+    let pattern: IUIAutomationTextPattern = element.GetCurrentPatternAs(UIA_TextPatternId).ok()?;
+    let range = pattern.DocumentRange().ok()?;
+    let value = range.GetText(-1).ok()?.to_string();
+    (!value.trim().is_empty()).then_some(value)
+}
+
+unsafe fn value_text(element: &IUIAutomationElement) -> Option<String> {
+    let pattern: IUIAutomationValuePattern = element.GetCurrentPatternAs(UIA_ValuePatternId).ok()?;
+    let value = pattern.CurrentValue().ok()?.to_string();
+    (!value.trim().is_empty()).then_some(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_fold() {
+        assert_eq!(fold("Enregistrer"), "enregistrer");
+        assert_eq!(fold("Terminé — Écran"), "termine — ecran");
+        assert_eq!(fold("Cœur"), "coeur");
+    }
 }

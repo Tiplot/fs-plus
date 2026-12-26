@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe">⬇️ Télécharger l'alpha pour Windows</a></b>
+  <b><a href="https://github.com/extraopaa/fs-plus/releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe">⬇️ Télécharger la version officielle (sans Work)</a></b>
   &nbsp;·&nbsp; <a href="../../releases">Nouveautés</a>
   &nbsp;·&nbsp; <a href="../../issues/new/choose">Signaler un problème</a>
 </p>
@@ -15,26 +15,65 @@ PC. Il ne modifie pas le fichier de l'application, ne contient pas son code et s
 > **Version alpha.** Des bugs sont possibles et tout peut encore changer. Projet indépendant, testé
 > avec FranceStudent IA 0.3.2 sur Windows 11.
 
+> [!IMPORTANT]
+> **Ce dépôt est un fork** de [extraopaa/fs-plus](https://github.com/extraopaa/fs-plus), qui a créé FS Plus.
+> Il y ajoute le mode **Work**, encore en **alpha et pas fini**. Il part de la version 0.3.0-alpha.5.
+
 ## Ce qu'il ajoute
 
 | | |
 |---|---|
-| 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Trois styles (Regular, Frosted, Dome) et 11 réglages. |
-| 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Désactivé par défaut. |
-| 🛠️ **Work** | Une page pour travailler sur un projet : agents (Plan, Build, Équipe, Codeur, Reviewer, Testeur), suivi des actions, annulation, Git, commandes `/` et fichiers `@`. |
-| 🔗 **Styles à partager** | Ton réglage tient dans un code : envoie-le, l'autre le colle. |
+| 🫧 **Liquid Glass** | L'interface devient du verre et déforme en direct ce qui se trouve derrière. Six styles (Regular, Frosted, Dome, Clair, Océan, Discret), 11 réglages et une apparence automatique (suivre Windows ou la nuit). |
+| 🖱️ **Contrôle du PC** | Demande à l'IA d'agir sur ton PC : elle voit l'écran, bouge la souris et tape au clavier. Elle peut cliquer par nom, attendre un élément, lire le texte d'une fenêtre ou ne voir qu'une seule fenêtre. Un bandeau avec **Arrêter** suit le travail, et une option demande ton accord avant chaque clic. Désactivé par défaut. |
+| 🛠️ **Work** *(alpha, pas fini)* | Un espace pour travailler sur un projet avec l'IA : agents, fichiers, changements, navigateur et terminal. [Voir le détail](#mode-work-alpha). |
+| 🔗 **Styles à partager** | Ton réglage et ton thème tiennent dans un code : envoie-le, l'autre le colle. |
 | 📌 **Premier plan** | Une épingle garde l'application au-dessus des autres fenêtres. |
-| 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. |
+| ⌨️ **Raccourci global** | `Ctrl+Alt+F` montre ou cache l'application depuis n'importe où (à activer dans les réglages). |
+| 🔔 **Mises à jour au choix** | FS Plus te prévient, tu décides. Rien n'est téléchargé sans ton accord. Les nouveautés s'affichent dans l'app, et tu peux ne recevoir que les versions finales. |
 
 ## Installer
 
 1. Installe d'abord **FranceStudent IA**. Si tu as encore **FranceStudent GPT**, son ancien nom, mets-la à jour.
-2. Télécharge [**FS-Plus-Setup.exe**](../../releases/download/v0.3.0-alpha.4/FS-Plus-Setup.exe) et lance-le.
+2. Télécharge [**FS-Plus-Setup.exe**](https://github.com/extraopaa/fs-plus/releases/download/v0.3.0-alpha.5/FS-Plus-Setup.exe) et lance-le.
 3. Ferme l'application, puis rouvre-la.
 
 Les réglages sont dans **Paramètres > Apparence**.
 
 **Désinstaller ou réinstaller :** relance `FS-Plus-Setup.exe`.
+
+**Essayer cette version avec Work :** connecte-toi à GitHub, ouvre la dernière compilation réussie dans
+[Actions](https://github.com/yonkyo-aburame/fs-plus/actions), télécharge **FS-Plus-Setup** tout en bas,
+puis lance l'installateur. Une mise à jour officielle de FS Plus remplace cette version et retire Work.
+
+## Mode Work (alpha)
+
+> [!WARNING]
+> **Pas fini.** Des parties peuvent ne pas marcher. Travaille sur un projet sauvegardé, et relis ce que l'IA change.
+
+Choisis **Work** en haut de la fenêtre, puis ton dossier de projet. C'est toujours toi qui envoies les messages.
+
+### Ce que ce fork ajoute
+
+| | |
+|---|---|
+| 📝 **Changes** | Les fichiers modifiés depuis le dernier commit, avec les lignes ajoutées et retirées. Un clic montre le détail. Sans Git, seules les modifications de l'IA sont listées. |
+| 📁 **Files** | L'arborescence du projet et la lecture des fichiers. |
+| 🌐 **Browse** | Un navigateur intégré, avec un profil séparé de FranceStudent. Les agents Build et Testeur peuvent y ouvrir une page, la lire, cliquer et écrire, sauf dans les mots de passe. |
+| ⌨️ **Terminal** | Une invite de commandes sous le chat, dans le dossier du projet. Elle est à toi : l'IA n'y écrit pas. |
+| 🤖 **Agents** | Plan, Build, Équipe, Codeur, Reviewer et Testeur. Les outils interdits à un agent sont bloqués. |
+| ↶ **Actions** | Tout ce que l'IA a fait, avec **Annuler** pour ses modifications de fichiers et **Stop** pour l'arrêter. |
+| 💬 **Saisie** | Les commandes `/`, les fichiers avec `@`, le choix du dossier et des onglets de conversation. |
+
+### Où ça en est
+
+- **Essayé dans l'application :** créer puis modifier un fichier avec Build.
+- **Pas encore confirmé dans l'application :** Changes, Files, Browse, Terminal, Équipe, Annuler, Stop, les
+  onglets et le choix du dossier.
+- **Limites connues :**
+  - Files ne permet pas encore de modifier un fichier.
+  - Le terminal n'affiche ni les couleurs ni les programmes plein écran, et `Ctrl+C` n'y marche pas :
+    **Relancer** arrête la commande.
+  - En Équipe, une seule IA prend les rôles l'un après l'autre.
 
 ## Laisser l'IA contrôler le PC
 
@@ -42,15 +81,14 @@ FS Plus suffit, il n'y a rien d'autre à installer.
 
 1. Dans **Paramètres > Ordinateur**, active les outils, choisis un dossier de travail et ne désactive
    pas les commandes.
-2. Dans **Paramètres > Apparence > Contrôle du PC**, allume l'interrupteur et accepte.
+2. Dans **Paramètres > Contrôle du PC**, allume l'interrupteur et accepte.
 3. Ouvre une nouvelle conversation avec un modèle **Claude ou GPT**, puis demande par exemple
    « Ouvre Paint et dessine une maison ».
 
-Un anneau bleu suit la souris pendant que l'IA travaille. **Échap deux fois de suite arrête tout.**
+Un anneau bleu suit la souris et un bandeau « L'IA contrôle ton PC » s'affiche en haut de l'écran pendant que l'IA travaille ; son bouton **Arrêter** coupe tout de suite le contrôle.
+**Échap deux fois de suite arrête tout.**
 
-> [!CAUTION]
-> L'IA agit sans demander d'accord à chaque étape, même si l'application demande d'habitude de
-> valider les commandes. Elle peut se tromper ou se laisser influencer par un texte affiché à l'écran.
+Dans **Paramètres > Contrôle du PC**, l'option « Demander avant chaque clic et chaque frappe » fait valider chaque action par l'IA dans une fenêtre Windows. Sans elle, l'IA agit sans demander d'accord à chaque étape, même si l'application demande d'habitude de valider les commandes. Elle peut se tromper ou se laisser influencer par un texte affiché à l'écran.
 > Reste devant ton PC et ferme ce qui est privé : elle voit tout l'écran.
 
 - Les captures sont envoyées à France Student et au fournisseur du modèle. Elles sont enregistrées dans
@@ -113,12 +151,20 @@ Après trois démarrages ratés, FS Plus se désactive tout seul. Tu peux aussi 
 </details>
 
 <details>
+<summary><b>Que voit l'IA dans le navigateur de Work ?</b></summary><br>
+
+Quand elle utilise Browse, le texte de la page ouverte part dans la conversation, donc à France Student et
+au fournisseur du modèle. Si tu es connecté à un site, elle voit ce que la page affiche. N'y laisse rien de
+privé ouvert. Une page peut aussi contenir un texte écrit pour tromper l'IA : surveille ce qu'elle fait.
+</details>
+
+<details>
 <summary><b>Que garde le mode Work sur mon PC ?</b></summary><br>
 
 Les 100 dernières actions de l'IA (commandes, extraits de fichiers et résultats), dans les données de
 l'application : le bouton **Effacer** les retire. Pour pouvoir annuler, il garde aussi l'ancienne version
 des 200 derniers fichiers modifiés, dans `%LOCALAPPDATA%\FS Plus\work`. Work ajoute une courte consigne à
-ton message quand tu changes d'agent, et n'envoie rien d'autre. Annuler ne concerne que les outils de
+ton message quand tu changes d'agent. Le navigateur garde ses cookies dans son propre profil. Annuler ne concerne que les outils de
 fichiers : ce qu'une commande a changé n'est pas annulé.
 </details>
 

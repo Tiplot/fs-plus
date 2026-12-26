@@ -19,7 +19,7 @@
   bridge.addEventListener('message', ({ data }) => {
     if (typeof data !== 'string') return;
     if (data.startsWith('fsplus:control:')) {
-      ready = data === 'fsplus:control:ready';
+      ready = data.startsWith('fsplus:control:ready');
       if (!ready) told.clear();
     } else if (data.startsWith('fsplus:pc:')) {
       const answer = JSON.parse(data.slice(10));

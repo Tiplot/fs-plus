@@ -1,7 +1,7 @@
 //! Fenêtre de l'application : barre de titre retirée, verre, et messages de la page.
 
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::OnceLock;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{take_pwstr, WebMessageReceivedEventHandler};
@@ -9,7 +9,9 @@ use windows::core::{w, Interface, Result, HSTRING, PWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::UI::Controls::MARGINS;
-use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    RegisterHotKey, ReleaseCapture, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -20,6 +22,53 @@ const ORIGINS: [&str; 2] = ["http://tauri.localhost/", "https://tauri.localhost/
 const NO_BORDER: u32 = 0xFFFF_FFFE;
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
+
+/// Raccourci global Ctrl+Alt+F : montrer ou cacher l'application.
+const HOTKEY_ID: i32 = 1;
+const HOTKEY_KEY: u32 = 0x46; // F
+static HOTKEY: AtomicBool = AtomicBool::new(false);
+
+fn hotkey_marker() -> Option<std::path::PathBuf> {
+    Some(crate::log::dir()?.join("hotkey-on"))
+}
+
+fn hotkey_saved(on: bool) {
+    if let Some(file) = hotkey_marker() {
+        let _ = if on {
+            std::fs::write(file, "")
+        } else {
+            std::fs::remove_file(file)
+        };
+    }
+}
+
+/// Enregistre le raccourci. `false` s'il est déjà pris par une autre application.
+unsafe fn hotkey_register(window: HWND) -> bool {
+    let ok = RegisterHotKey(
+        Some(window),
+        HOTKEY_ID,
+        MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
+        HOTKEY_KEY,
+    )
+    .is_ok();
+    HOTKEY.store(ok, Relaxed);
+    ok
+}
+
+unsafe fn hotkey_set(window: HWND, on: bool) -> bool {
+    let active = if on {
+        HOTKEY.load(Relaxed) || hotkey_register(window)
+    } else {
+        let _ = UnregisterHotKey(Some(window), HOTKEY_ID);
+        HOTKEY.store(false, Relaxed);
+        false
+    };
+    if on && !active {
+        crate::log::line("raccourci global indisponible");
+    }
+    hotkey_saved(active);
+    active
+}
 
 thread_local! {
     static VIEW: RefCell<Option<ICoreWebView2>> = const { RefCell::new(None) };
@@ -110,6 +159,11 @@ pub unsafe fn attach(controller: &ICoreWebView2Controller, parent: HWND) -> Resu
     )?;
     VIEW.with(|v| *v.borrow_mut() = Some(view));
     style(window);
+    // Raccourci choisi lors d'une session précédente.
+    if hotkey_marker().is_some_and(|f| f.exists()) && !hotkey_register(window) {
+        hotkey_saved(false);
+        crate::log::line("raccourci global indisponible");
+    }
     Ok(())
 }
 
@@ -151,13 +205,25 @@ unsafe fn receive(window: HWND, name: &str, value: &str) {
             "page" => crate::update::open_page(),
             "auto" => crate::update::set_auto(true),
             "manual" => crate::update::set_auto(false),
+            "alpha" => crate::update::set_alpha(true),
+            "stable" => crate::update::set_alpha(false),
             _ => update_changed(),
         },
+        "hotkey" => {
+            let active = match value {
+                "on" => hotkey_set(window, true),
+                "off" => hotkey_set(window, false),
+                _ => HOTKEY.load(Relaxed),
+            };
+            send("hotkey", if active { "1" } else { "0" });
+        }
         "pc" => crate::control::run(value),
         "work" => crate::work::run(value),
         "control" => match value {
             "on" => crate::control::ask(window),
             "off" => crate::control::stop("off"),
+            "confirm" => crate::control::set_confirm(true),
+            "noconfirm" => crate::control::set_confirm(false),
             _ => control_changed(),
         },
         "report" => crate::log::line(&value.chars().take(400).collect::<String>()),
@@ -235,6 +301,17 @@ unsafe extern "system" fn proc(
             crate::live::wake();
             DefSubclassProc(hwnd, message, wparam, lparam)
         }
+        // Ctrl+Alt+F : montrer ou cacher l'application.
+        WM_HOTKEY if wparam.0 == HOTKEY_ID as usize => {
+            if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
+                let _ = ShowWindow(hwnd, SW_HIDE);
+            } else {
+                let restore = IsIconic(hwnd).as_bool();
+                let _ = ShowWindow(hwnd, if restore { SW_RESTORE } else { SW_SHOW });
+                let _ = SetForegroundWindow(hwnd);
+            }
+            LRESULT(0)
+        }
         _ if message == pc_message() => {
             for answer in crate::work::answers() {
                 send("work", &answer);
@@ -245,7 +322,12 @@ unsafe extern "system" fn proc(
             LRESULT(0)
         }
         _ if message == control_message() => {
-            send("control", crate::control::status());
+            let state = format!(
+                "{}|{}",
+                crate::control::status(),
+                crate::control::confirm_on() as u8
+            );
+            send("control", &state);
             LRESULT(0)
         }
         _ if message == update_message() => {

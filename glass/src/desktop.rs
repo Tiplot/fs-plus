@@ -7,6 +7,8 @@ use web_sys::{js_sys, EventTarget};
 type Handler = Box<dyn Fn(&str)>;
 thread_local! {
     static HANDLERS: RefCell<Vec<(&'static str, Handler)>> = const { RefCell::new(Vec::new()) };
+    /// Dernière erreur signalée par la page, pour le diagnostic.
+    static LAST_REPORT: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 fn webview() -> Result<JsValue, JsValue> {
@@ -63,27 +65,43 @@ pub fn action(name: &str) {
 }
 
 pub fn report(status: &str) {
+    LAST_REPORT.with(|r| *r.borrow_mut() = status.chars().take(200).collect());
     let _ = post("report", status);
 }
 
-/// État des mises à jour : `recherche|version|état|nouvelle version|empreinte`.
+/// Dernière erreur signalée par la page, ou texte vide.
+pub fn last_report() -> String {
+    LAST_REPORT.with(|r| r.borrow().clone())
+}
+
+/// État des mises à jour : `recherche|version|état|nouvelle version|empreinte|alpha|notes`.
 pub fn on_update(handler: impl Fn(&str) + 'static) {
     on("update", handler);
 }
 
-/// `status`, `check`, `page`, `install`, `skip`, `auto` ou `manual`.
+/// `status`, `check`, `page`, `install`, `skip`, `auto`, `manual`, `alpha` ou `stable`.
 pub fn update(command: &str) {
     let _ = post("update", command);
 }
 
-/// État du contrôle du PC : `off`, `asking`, `ready` ou `stopped`.
+/// État du contrôle du PC : `<état>|<confirmation>`.
 pub fn on_control(handler: impl Fn(&str) + 'static) {
     on("control", handler);
 }
 
-/// `status`, `on` ou `off`.
+/// `status`, `on`, `off`, `confirm` ou `noconfirm`.
 pub fn control(command: &str) {
     let _ = post("control", command);
+}
+
+/// Raccourci global : `1` quand il est actif, `0` sinon.
+pub fn on_hotkey(handler: impl Fn(&str) + 'static) {
+    on("hotkey", handler);
+}
+
+/// `status`, `on` ou `off`.
+pub fn hotkey(command: &str) {
+    let _ = post("hotkey", command);
 }
 
 /// Position des plaques, pour le rendu en direct.

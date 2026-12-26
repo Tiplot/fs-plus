@@ -211,3 +211,19 @@ html[data-lg-photo] body {
 /* Fond en direct : la refraction est dessinee par l'application, sous la page. */
 html[data-lg-live] body { background: transparent !important; }
 html[data-lg-live] .lg-plate canvas { display: none; }
+
+/* Apparence automatique : liste deroulante dans les reglages du verre. */
+.lg-auto { margin-top: 14px; max-width: 280px; }
+.lg-auto select {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+  cursor: pointer;
+}
+.lg-auto select option { color: #111; background: #fff; }
+
+/* Onglet Contrôle du PC : le contenu de la section en cours est caché pendant qu'il est ouvert. */
+[data-fs-hidden] { display: none !important; }

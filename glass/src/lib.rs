@@ -53,6 +53,10 @@ struct Glass {
     sent: RefCell<String>,
     settled: Cell<bool>,
     look: Cell<Look>,
+    /// Windows est en thème sombre (préférence système, tenue à jour par l'écouteur).
+    system_dark: Cell<bool>,
+    /// Dernier état sombre appliqué par le mode automatique.
+    dark: Cell<bool>,
     /// Feuille de style du verre, désactivée avec lui.
     style: HtmlStyleElement,
 }
@@ -72,6 +76,15 @@ fn radius_of(el: &Element) -> f64 {
 }
 
 impl Glass {
+    /// Aspect effectif du verre : le mode automatique (Windows sombre ou la nuit) adoucit
+    /// les valeurs rendues, sans changer les curseurs de la personne.
+    fn current(&self) -> Look {
+        let look = self.look.get();
+        let dark = settings::auto_dark(&look, self.system_dark.get());
+        self.dark.set(dark);
+        look.effective(dark)
+    }
+
     /// Déplacement en pixels au point (x, y), même calcul que le shader d'origine
     /// (verre biconvexe : réfraction à l'entrée et à la sortie).
     fn refraction(x: f64, y: f64, hw: f64, hh: f64, r: f64, look: &Look) -> (f64, f64) {
@@ -359,7 +372,7 @@ impl Glass {
                     height: r.height().round(),
                     window: size,
                 },
-                &self.look.get(),
+                &self.current(),
             )?;
         }
         if draft {
@@ -384,7 +397,7 @@ impl Glass {
         };
         for (target, _) in PLATES {
             if let Some(el) = self.doc.query_selector(target)? {
-                add(&el, self.look.get().values[settings::RADIUS]);
+                add(&el, self.current().values[settings::RADIUS]);
             }
         }
         for el in self.all("[data-lg=composer],[data-lg=chip]")? {
@@ -401,7 +414,7 @@ impl Glass {
             .split(|c: char| !c.is_ascii_digit())
             .find_map(|n| n.parse::<u32>().ok())
             .unwrap_or(255);
-        let look = self.look.get();
+        let look = self.current();
         let v = |i: usize| look.values[i];
         let layout = format!(
             "1,{},{},{ratio},{},{:.3},{:.3},{:.3},{:.3},{:.3},{},{:.3}|{list}",
@@ -429,7 +442,7 @@ impl Glass {
 
     /// Reporte les réglages dans la feuille de style.
     fn dress(&self) -> Result<(), JsValue> {
-        let look = self.look.get();
+        let look = self.current();
         let html = self.doc.document_element().ok_or("html")?;
         html.toggle_attribute_with_force("data-lg-on", look.on)?;
         self.style.set_disabled(!look.on);
@@ -528,8 +541,10 @@ impl Glass {
     }
 
     fn scan(&self) -> Result<(), JsValue> {
-        let look = self.look.get();
-        settings::mount(&self.doc, &look)?;
+        // Les réglages affichent les valeurs choisies ; le rendu utilise l'aspect effectif.
+        let own = self.look.get();
+        let look = self.current();
+        settings::mount(&self.doc, &own)?;
         addon::mount(&self.doc)?;
         control::mount(&self.doc)?;
         if !look.on {
@@ -636,6 +651,8 @@ pub fn start() -> Result<(), JsValue> {
         sent: RefCell::default(),
         settled: Cell::new(false),
         look: Cell::new(Look::load()),
+        system_dark: Cell::new(settings::system_dark()),
+        dark: Cell::new(false),
         style,
     });
 
@@ -643,6 +660,39 @@ pub fn start() -> Result<(), JsValue> {
     settings::start(glass.clone())?;
     addon::start(&glass.doc)?;
     control::start(&glass.doc)?;
+
+    // Apparence automatique : Windows passe en sombre ou en clair.
+    let g = glass.clone();
+    let media_change = Closure::<dyn FnMut()>::new(move || {
+        let dark = settings::system_dark();
+        if g.system_dark.replace(dark) != dark {
+            let look = g.look.get();
+            if look.auto == settings::AUTO_SYSTEM && look.on {
+                if let Err(e) = g.restyle() {
+                    desktop::report(&format!("erreur d'apparence automatique : {e:?}"));
+                }
+            }
+        }
+    });
+    let media_handler: &js_sys::Function = media_change.as_ref().unchecked_ref();
+    let _ = settings::listen_system_dark(media_handler);
+    media_change.forget();
+
+    // Apparence automatique : la nuit tombe ou se lève (vérifié chaque minute).
+    let g = glass.clone();
+    let clock = Closure::<dyn FnMut()>::new(move || {
+        let look = g.look.get();
+        if look.auto == settings::AUTO_NIGHT && look.on && g.dark.get() != settings::night() {
+            if let Err(e) = g.restyle() {
+                desktop::report(&format!("erreur d'apparence automatique : {e:?}"));
+            }
+        }
+    });
+    let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(
+        clock.as_ref().unchecked_ref(),
+        60_000,
+    );
+    clock.forget();
 
     let g = glass.clone();
     let frame = Closure::<dyn FnMut()>::new(move || {
@@ -689,7 +739,7 @@ pub fn start() -> Result<(), JsValue> {
         g.settled.set(false);
         if let Some(photo) = g.photo.borrow().as_ref() {
             for plate in &g.plates {
-                if let Err(e) = plate.sharpen(photo, &g.look.get()) {
+                if let Err(e) = plate.sharpen(photo, &g.current()) {
                     desktop::report(&format!("erreur de plaque : {e:?}"));
                 }
             }

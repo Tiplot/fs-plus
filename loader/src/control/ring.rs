@@ -53,6 +53,11 @@ impl Drop for Working {
     }
 }
 
+/// L'anneau est affiché : l'IA travaille ou vient de finir un geste.
+pub fn active() -> bool {
+    CALLS.load(SeqCst) > 0 || now() < UNTIL.load(SeqCst)
+}
+
 pub fn start() {
     now();
     std::thread::spawn(|| {

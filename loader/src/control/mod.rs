@@ -4,6 +4,7 @@
 //! commande ici : souris, clavier, puis capture d'écran. Rien n'est ouvert sur le réseau.
 //! Échap deux fois de suite arrête tout.
 
+mod banner;
 mod commands;
 mod desk;
 mod elements;
@@ -18,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 type Outcome<T> = Result<T, String>;
 
 const STOPPED: &str = "PC control is off: the user stopped it or did not switch it on. \
-    Do not retry. Tell them it is in Settings > Appearance > PC control (Contrôle du PC).";
+    Do not retry. Tell them it is in Settings > PC control (Contrôle du PC).";
 
 /// `off`, `asking`, `ready` ou `stopped`.
 static STATUS: Mutex<&str> = Mutex::new("off");
@@ -59,8 +60,48 @@ pub fn begin() {
 fn start() {
     static RING: Once = Once::new();
     RING.call_once(ring::start);
+    static BANNER: Once = Once::new();
+    BANNER.call_once(banner::start);
     crate::log::line("contrôle du PC prêt");
     set("ready");
+}
+
+/// Fichier présent tant que la personne veut confirmer chaque geste.
+fn confirm_marker() -> Option<std::path::PathBuf> {
+    Some(crate::log::dir()?.join("confirm-on"))
+}
+
+/// Vrai si chaque clic et chaque frappe doivent être acceptés par la personne.
+pub fn confirm_on() -> bool {
+    confirm_marker().is_some_and(|f| f.exists())
+}
+
+/// Allume ou éteint la confirmation. Modifiable même contrôle éteint.
+pub fn set_confirm(on: bool) {
+    if let Some(file) = confirm_marker() {
+        let _ = if on {
+            std::fs::write(file, "")
+        } else {
+            std::fs::remove_file(file)
+        };
+    }
+    crate::window::control_changed();
+}
+
+/// Demande l'accord de la personne avant une action. La question est posée par Windows :
+/// un script de la page ne peut pas répondre à sa place. Vrai seulement si elle accepte.
+pub fn confirm(description: &str) -> bool {
+    if allowed().is_err() {
+        return false;
+    }
+    let text = format!(
+        "L'IA veut :\n{description}\n\nThe AI wants to:\n{description}\n\nAutoriser ? / Allow?"
+    );
+    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND | MB_TOPMOST;
+    let title = windows::core::HSTRING::from("FS Plus");
+    let yes = unsafe { MessageBoxW(None, &windows::core::HSTRING::from(text), &title, style) } == IDYES;
+    // Arrêt demandé pendant la question : rien n'est fait.
+    yes && allowed().is_ok()
 }
 
 /// Demandé depuis la page. L'accord est donné dans une fenêtre de Windows : un script de la page
